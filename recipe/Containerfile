@@ -14,10 +14,17 @@ RUN ./configure --disable-autodetect --disable-doc --disable-debug --disable-eve
   && make -j2 ffmpeg ffprobe && install -D ffmpeg /out/jetson-ffmpeg && install -D ffprobe /out/jetson-ffprobe
 
 FROM ${BASE} AS media
-RUN apt-get update && apt-get install -y --no-install-recommends python3 binutils zstd && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends python3 binutils zstd cmake g++ make libdrm-dev libjpeg-dev && rm -rf /var/lib/apt/lists/*
 WORKDIR /build
-COPY payloads/*.deb recipe/packages.lock recipe/media-libs.list recipe/select-runtime.py ./
-RUN awk '{print $2 "  " $1}' packages.lock | sha256sum -c - && mkdir /extract && for deb in *.deb; do dpkg-deb -x "$deb" /extract || exit 1; done && python3 select-runtime.py /extract /out media-libs.list
+COPY payloads/nvidia-l4t-*.deb payloads/mmapi-sdk.deb payloads/nvmpi-src.tar.gz recipe/packages.lock recipe/media-libs.list recipe/select-runtime.py ./
+RUN awk '{print $2 "  " $1}' packages.lock | sha256sum -c - && mkdir /extract /sdk /src && for deb in nvidia-l4t-*.deb; do dpkg-deb -x "$deb" /extract || exit 1; done && dpkg-deb -x mmapi-sdk.deb /sdk && tar xf nvmpi-src.tar.gz -C /src --strip-components=1
+RUN cmake -S /src -B /build/nvmpi -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DCMAKE_SKIP_RPATH=ON \
+      -DJETSON_MULTIMEDIA_API_DIR=/sdk/usr/src/jetson_multimedia_api \
+      -DJETSON_MULTIMEDIA_LIB_DIR=/extract/usr/lib/aarch64-linux-gnu/nvidia \
+    && cmake --build /build/nvmpi --target nvmpi -j2 \
+    && cp -a /build/nvmpi/libnvmpi.so* /extract/usr/lib/aarch64-linux-gnu/ \
+    && install -D /src/packaging/deb/copyright /extract/usr/share/doc/libnvmpi1/copyright \
+    && python3 select-runtime.py /extract /out media-libs.list
 
 FROM ${BASE}
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl libegl1 libjpeg-turbo8 libstdc++6 libssl3 libzimg2 && rm -rf /var/lib/apt/lists/*
