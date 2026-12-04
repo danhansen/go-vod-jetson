@@ -1,6 +1,6 @@
 services:
   go-vod:
-    image: ghcr.io/danhansen/go-vod-jetson:11.1.4-l4t36.5.2
+    image: ghcr.io/danhansen/go-vod-jetson:11.1.4-l4t36.5.2-r1
     init: true
     command: ["-version-monitor"]
     restart: unless-stopped
