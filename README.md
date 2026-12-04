@@ -5,7 +5,7 @@ An ARM64 external video transcoder for Nextcloud Memories. The image includes go
 ## Run
 
 ```sh
-podman pull ghcr.io/danhansen/go-vod-jetson:11.1.4-l4t36.5.2-r3
+podman pull ghcr.io/danhansen/go-vod-jetson:11.1.4-l4t36.5.2-r4
 ```
 
 Merge [the Compose service](compose.example.yaml) into the network used by your Nextcloud installation. Set `NEXTCLOUD_DOMAIN` to its trusted HTTPS hostname. The example maps that hostname to the host gateway for a local reverse proxy. Adjust for your network. The device paths and supplementary groups shown are for rootless Podman on the tested host. Give the container user permission to open the board's device nodes. The example exposes the health endpoint only on loopback and mounts a cache volume. In Memories administration enable external transcoding and enter `go-vod:47788` as the connect address. Keep the image tag matched to your Memories version.
@@ -14,9 +14,9 @@ go-vod probes one video frame and caches the working decoder/encoder combination
 
 ## Build and release
 
-On ARM64 with Go 1.27.3, Make, Podman, Git and curl, run `make test image` on disk-backed storage. Go can also be cross-compiled on x86. The tag contains the Memories version and L4T release. The [Go fork](https://github.com/danhansen/memories/tree/2cdbb5507dfcfd1c70702f9258c5c220cfbd9cbb/go-vod) is pinned in the Makefile. The [Containerfile](recipe/Containerfile) pins the base and FFmpeg source and patches. The [package manifest](recipe/packages.lock) pins each vendor Debian artifact by URL and digest. The image includes the libraries observed during hardware transcoding and their ELF dependencies.
+On ARM64 with Go 1.27.3, Make, Podman, Git and curl, run `make test image` on disk-backed storage. Go can also be cross-compiled on x86. The tag contains the Memories version and L4T release. The [Go fork](https://github.com/danhansen/memories/tree/6d045cac0d8ed77c0d04bb2ec7a10682616c3e1c/go-vod) is pinned in the Makefile. The [Containerfile](recipe/Containerfile) pins the base and FFmpeg source and patches. The [package manifest](recipe/packages.lock) pins each vendor Debian artifact by URL and digest. The image includes the libraries observed during hardware transcoding and their ELF dependencies.
 
-Pull requests build and test on GitHub's hosted ARM64 runner. A release tag such as `v11.1.4-l4t36.5.2-r3` produces an OCI archive. The hardware verifier downloads the tagged build, tests playback on the board, then dispatches publication of that archive by SHA-256. The publisher verifies the originating workflow and tag before copying the original manifest to GHCR. The board never accepts GitHub runner jobs. See [hardware verification](hardware/README.md).
+Pull requests build and test on GitHub's hosted ARM64 runner. A release tag such as `v11.1.4-l4t36.5.2-r4` produces an OCI archive. The hardware verifier downloads the tagged build, tests playback on the board, then dispatches publication of that archive by SHA-256. The publisher verifies the originating workflow and tag before copying the original manifest to GHCR. The board never accepts GitHub runner jobs. See [hardware verification](hardware/README.md).
 
 The build pins our libnvmpi fork while the [H.264 automatic level fix](https://github.com/gjrtimmer/jetson-nvmpi/issues/170) is pending upstream. Once a release includes it, update the source URL and checksum in the manifest and run the hardware verification before tagging the replacement.
 
