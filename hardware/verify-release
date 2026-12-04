@@ -28,6 +28,12 @@ while read -r id tag commit; do
     image=$(podman image inspect localhost/go-vod-jetson:ci --format '{{.Id}}')
     make -C "$project" smoke IMAGE="$image" TMPDIR="$STATE_DIR/work" CHECK="$CHECK" CLIP="$SDR_CLIP" 2>&1 | tee "$dir/sdr.log"
     VOD_TEST_HDR=1 make -C "$project" smoke IMAGE="$image" TMPDIR="$STATE_DIR/work" CHECK="$CHECK" CLIP="$HDR_CLIP" 2>&1 | tee "$dir/hdr.log"
+    for mode in hw/hw sw/hw hw/sw sw/sw; do
+        devices=()
+        [[ ${mode%/*} == hw ]] || devices+=(DECODE_DEVICE=)
+        [[ ${mode#*/} == hw ]] || devices+=(ENCODE_DEVICE=)
+        VOD_TEST_MODE="$mode" make -C "$project" smoke IMAGE="$image" TMPDIR="$STATE_DIR/work" CHECK="$CHECK" CLIP="$SDR_CLIP" "${devices[@]}" 2>&1 | tee "$dir/${mode/\//-}.log"
+    done
     gh workflow run publish.yml -R "$repo" --ref main -f run_id="$id" -f archive_sha256="$digest"
     printf '%s %s %s\n' "$tag" "$manifest" "$digest" > "$dir/dispatched"
     rm -- "$dir/candidate.tar"

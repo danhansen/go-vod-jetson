@@ -80,6 +80,15 @@ func TestJetsonHLS(t *testing.T) {
 		}
 		if t.Failed() {
 			t.Log(string(data))
+		} else if mode := os.Getenv("VOD_TEST_MODE"); mode != "" {
+			parts := strings.Split(mode, "/")
+			if len(parts) != 2 {
+				t.Fatal("invalid mode", mode)
+			}
+			expected := fmt.Sprintf("Jetson frame probe selected software decode=%t encode=%t", parts[0] == "sw", parts[1] == "sw")
+			if !bytes.Contains(data, []byte(expected)) {
+				t.Errorf("missing %s in %s", expected, data)
+			}
 		} else if !bytes.Contains(data, []byte("h264_nvmpi")) ||
 			(os.Getenv("VOD_TEST_HDR") == "" && !bytes.Contains(data, []byte("hevc_nvmpi"))) ||
 			(os.Getenv("VOD_TEST_HDR") != "" && !bytes.Contains(data, []byte("tonemap=hable"))) {

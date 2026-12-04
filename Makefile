@@ -1,6 +1,6 @@
-IMAGE ?= ghcr.io/danhansen/go-vod-jetson:11.1.4-l4t36.5.2-r2
+IMAGE ?= ghcr.io/danhansen/go-vod-jetson:11.1.4-l4t36.5.2-r3
 MEMORIES_SRC := $(abspath source)
-COMMIT := 8eb2d8cc1371c157eced3635821faa69343ea9fe
+COMMIT := 2cdbb5507dfcfd1c70702f9258c5c220cfbd9cbb
 PAYLOAD := $(abspath payloads)
 export TMPDIR := $(abspath tmp)
 .PHONY: image packages
@@ -36,8 +36,10 @@ test: source/.git/jetson-$(COMMIT)
 
 CHECK ?= $(abspath test/check-hls)
 CLIP ?= $(abspath test/fixture.mp4)
-DEVICES = --device /dev/dri/renderD128 --device /dev/host1x-fence --device /dev/nvmap --device /dev/nvsciipc --device /dev/nvgpu/igpu0/ctrl --device /dev/nvgpu/igpu0/power --device /dev/null:/dev/v4l2-nvdec --device /dev/null:/dev/v4l2-nvenc
+DECODE_DEVICE ?= --device /dev/null:/dev/v4l2-nvdec
+ENCODE_DEVICE ?= --device /dev/null:/dev/v4l2-nvenc
+DEVICES = --device /dev/dri/renderD128 --device /dev/host1x-fence --device /dev/nvmap --device /dev/nvsciipc --device /dev/nvgpu/igpu0/ctrl --device /dev/nvgpu/igpu0/power $(DECODE_DEVICE) $(ENCODE_DEVICE)
 .PHONY: smoke
 smoke: | tmp
 	test -x "$(CHECK)" && test -f "$(CLIP)"
-	podman run --rm --network none $(DEVICES) --group-add keep-groups --security-opt label=disable --security-opt no-new-privileges --cap-drop ALL -v "$(CLIP):/fixture.mp4:ro" -v "$(CHECK):/check-hls:ro" -v "$(TMPDIR):/work" -e TMPDIR=/work -e VOD_TEST_HDR -e VOD_TEST_CLIP=/fixture.mp4 --entrypoint /check-hls $(IMAGE) -test.v -test.timeout 2m
+	podman run --rm --network none $(DEVICES) --group-add keep-groups --security-opt label=disable --security-opt no-new-privileges --cap-drop ALL -v "$(CLIP):/fixture.mp4:ro" -v "$(CHECK):/check-hls:ro" -v "$(TMPDIR):/work" -e TMPDIR=/work -e VOD_TEST_HDR -e VOD_TEST_MODE -e VOD_TEST_CLIP=/fixture.mp4 --entrypoint /check-hls $(IMAGE) -test.v -test.timeout 2m
