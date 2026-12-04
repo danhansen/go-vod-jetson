@@ -18,7 +18,10 @@ while read -r id tag commit; do
     actual=$(gh api "repos/$repo/commits/$tag" --jq .sha)
     [[ "$actual" == "$commit" ]] || continue
     mkdir -p "$dir"
-    gh run download "$id" -R "$repo" -n jetson-oci -D "$dir"
+    download=$(mktemp -d "$dir/download.XXXXXX")
+    gh run download "$id" -R "$repo" -n jetson-oci -D "$download"
+    mv "$download/candidate.tar" "$dir/candidate.tar"
+    rmdir "$download"
     digest=$(sha256sum "$dir/candidate.tar" | cut -d' ' -f1)
     manifest=$(tar -xOf "$dir/candidate.tar" index.json | jq -er '.manifests | select(length == 1) | .[0].digest')
     [[ "$manifest" =~ ^sha256:[a-f0-9]{64}$ ]]
