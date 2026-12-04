@@ -1,0 +1,48 @@
+name: Publish hardware-tested image
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful tagged build tested on the Jetson
+        required: true
+      archive_sha256:
+        description: SHA256 of the hardware-tested OCI archive
+        required: true
+permissions:
+  actions: read
+  contents: read
+  packages: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Verify release build and tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          set -eu
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          build=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID")
+          jq -e '.path == ".github/workflows/build.yml" and .event == "push" and .conclusion == "success"' <<< "$build"
+          tag=$(jq -r '.head_branch' <<< "$build")
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-l4t[0-9]+\.[0-9]+\.[0-9]+([.-][a-z0-9.-]+)?$ ]]
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)" = "$(jq -r '.head_sha' <<< "$build")"
+          echo "IMAGE=ghcr.io/$GITHUB_REPOSITORY:${tag#v}" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: jetson-oci
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Publish the verified archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED: ${{ inputs.archive_sha256 }}
+        run: |
+          set -eu
+          [[ "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
+          echo "$EXPECTED  candidate.tar" | sha256sum -c -
+          sudo apt-get update && sudo apt-get install -y skopeo
+          printf '%s' "$GH_TOKEN" | skopeo login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          skopeo copy --preserve-digests oci-archive:candidate.tar "docker://$IMAGE"

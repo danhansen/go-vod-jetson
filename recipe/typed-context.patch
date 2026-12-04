@@ -1,0 +1,10 @@
+--- a/libavutil/hwcontext_nvmpi.c
++++ b/libavutil/hwcontext_nvmpi.c
+@@ -108,4 +108,6 @@
+-    if (nvmpi_cuCtxCreate(&hwctx->cuda_ctx, 0, cu_dev) != NVMPI_CUDA_SUCCESS) {
++    nvmpi_CUcontext created_ctx;
++    if (nvmpi_cuCtxCreate(&created_ctx, 0, cu_dev) != NVMPI_CUDA_SUCCESS) {
+         av_log(ctx, AV_LOG_ERROR, "nvmpi: cuCtxCreate failed\n");
+         goto fail_egl;
+     }
++    hwctx->cuda_ctx = created_ctx;

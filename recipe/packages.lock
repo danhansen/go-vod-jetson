@@ -1,0 +1,6 @@
+nvidia-l4t-3d-core.deb 78944c0ca8a1f12f5bf890746f3920f7aed6d2e8fa883c996d7e4ebba6901996 https://repo.download.nvidia.com/jetson/t234/pool/main/n/nvidia-l4t-3d-core/nvidia-l4t-3d-core_36.5.2-20260716114719_arm64.deb
+nvidia-l4t-core.deb 014265f2ccf8b412f85b13ec9198cdac7c152fb4cf69d146dd0ae17303cacfa4 https://repo.download.nvidia.com/jetson/t234/pool/main/n/nvidia-l4t-core/nvidia-l4t-core_36.5.2-20260716114719_arm64.deb
+nvidia-l4t-cuda.deb 88ea0b4e4da52ad4c8f7c1a68dd4040871bcdb88ce5e90856182f6bfd84cba5a https://repo.download.nvidia.com/jetson/t234/pool/main/n/nvidia-l4t-cuda/nvidia-l4t-cuda_36.5.2-20260716114719_arm64.deb
+nvidia-l4t-multimedia-utils.deb 9ccb48b11743bf69c3d43352b81f25b87b5613ebb69b43b1bf55e18f15867458 https://repo.download.nvidia.com/jetson/t234/pool/main/n/nvidia-l4t-multimedia-utils/nvidia-l4t-multimedia-utils_36.5.2-20260716114719_arm64.deb
+nvidia-l4t-multimedia.deb 933d023cb2a0a129102c50035664fcec9a7a03059dd16830905f0f3569c39bbd https://repo.download.nvidia.com/jetson/t234/pool/main/n/nvidia-l4t-multimedia/nvidia-l4t-multimedia_36.5.2-20260716114719_arm64.deb
+nvmpi.deb 8729b3bb412f647b505446242eafc7c31f434114e083e38b9da00fb100dd8346 https://github.com/gjrtimmer/jetson-nvmpi/releases/download/v4.10.4/libnvmpi1_4.10.4-1.jp6_arm64.deb

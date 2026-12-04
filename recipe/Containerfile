@@ -1,0 +1,33 @@
+ARG BASE=docker.io/library/ubuntu@sha256:2926e8e6ef0b816e19849e33ccc728c72b921a428286e6595d52fa92c5716626
+FROM ${BASE} AS ffmpeg
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends gcc g++ make pkg-config libssl-dev libzimg-dev patch xz-utils perl libc6-dev && rm -rf /var/lib/apt/lists/*
+WORKDIR /build
+COPY payloads/ffmpeg-9.0.2.tar.xz payloads/nvmpi.patch recipe/typed-context.patch ./
+RUN echo '8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e  ffmpeg-9.0.2.tar.xz' | sha256sum -c - && echo '283295eb7b54c71c9618ebe0d087d30c4dad9eca6d6b35c4ebd53e273e23d1af  nvmpi.patch' | sha256sum -c - && tar xf ffmpeg-9.0.2.tar.xz && cd ffmpeg-9.0.2 && patch -p1 < ../nvmpi.patch && patch -p1 < ../typed-context.patch
+WORKDIR /build/ffmpeg-9.0.2
+RUN ./configure --disable-autodetect --disable-doc --disable-debug --disable-everything --disable-ffplay --enable-ffmpeg --enable-ffprobe --enable-nvmpi --enable-openssl --enable-version3 --enable-libzimg \
+  --enable-protocol=file,pipe,http,https,tcp,tls,crypto --enable-demuxer=mov,matroska,mpegts,avi,h264,hevc,rawvideo,aac,mp3,hls \
+  --enable-parser=h264,hevc,aac,aac_latm,mpegaudio,vp9,opus,ac3,mpeg4video \
+  --enable-decoder=h264,hevc,h264_nvmpi,hevc_nvmpi,rawvideo,aac,mp3,ac3,eac3,opus,vorbis,vp8,vp9,mpeg4,mjpeg,pcm_s16le,pcm_s24le \
+  --enable-encoder=h264_nvmpi,hevc_nvmpi,aac,rawvideo,mjpeg,wrapped_avframe --enable-muxer=mp4,mov,hls,mpegts,h264,hevc,framemd5,null,image2,image2pipe \
+  --enable-bsf=h264_mp4toannexb,hevc_mp4toannexb,aac_adtstoasc,extract_extradata --enable-filter=scale,format,transpose,setsar,fps,aresample,aformat,pad,select,tile,thumbnail,split,setpts,crop,zscale,tonemap \
+  && make -j2 ffmpeg ffprobe && install -D ffmpeg /out/jetson-ffmpeg && install -D ffprobe /out/jetson-ffprobe
+
+FROM ${BASE} AS media
+RUN apt-get update && apt-get install -y --no-install-recommends python3 binutils zstd && rm -rf /var/lib/apt/lists/*
+WORKDIR /build
+COPY payloads/*.deb recipe/packages.lock recipe/media-libs.list recipe/select-runtime.py ./
+RUN awk '{print $2 "  " $1}' packages.lock | sha256sum -c - && mkdir /extract && for deb in *.deb; do dpkg-deb -x "$deb" /extract || exit 1; done && python3 select-runtime.py /extract /out media-libs.list
+
+FROM ${BASE}
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl libegl1 libjpeg-turbo8 libstdc++6 libssl3 libzimg2 && rm -rf /var/lib/apt/lists/*
+COPY --from=media /out/ /
+COPY --from=ffmpeg /out/ /usr/bin/
+COPY payloads/go-vod /usr/local/bin/go-vod
+ENV LD_LIBRARY_PATH=/opt/jetson/lib GO_VOD_JETSON_MMAPI=true GO_VOD_FFMPEG_PATH=/usr/bin/jetson-ffmpeg GO_VOD_FFPROBE_PATH=/usr/bin/jetson-ffprobe CACHE_DIR=/cache NVIDIA_VISIBLE_DEVICES=void
+COPY payloads/go-vod.LICENSE /usr/share/doc/go-vod/LICENSE
+COPY --from=ffmpeg /build/ffmpeg-9.0.2/COPYING.LGPLv3 /usr/share/doc/ffmpeg/COPYING.LGPLv3
+LABEL org.opencontainers.image.source=https://github.com/danhansen/go-vod-jetson
+RUN for f in /opt/jetson/lib/*.so* /usr/bin/jetson-ff*; do ldd "$f" > /tmp/deps || exit 1; if grep 'not found' /tmp/deps; then exit 1; fi; done && rm /tmp/deps && jetson-ffprobe -version
+EXPOSE 47788
+ENTRYPOINT ["/usr/local/bin/go-vod"]

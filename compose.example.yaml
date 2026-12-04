@@ -1,0 +1,36 @@
+services:
+  go-vod:
+    image: ghcr.io/danhansen/go-vod-jetson:11.1.4-l4t36.5.2
+    init: true
+    command: ["-version-monitor"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:47789:47788"
+    environment:
+      NEXTCLOUD_HOST: https://${NEXTCLOUD_DOMAIN:?Set NEXTCLOUD_DOMAIN}
+      GO_VOD_BRIDGE_ENABLED: "true"
+    extra_hosts:
+      - "${NEXTCLOUD_DOMAIN:?Set NEXTCLOUD_DOMAIN}:host-gateway"
+    volumes:
+      - go-vod-cache:/cache
+    devices:
+      - /dev/dri/renderD128
+      - /dev/host1x-fence
+      - /dev/nvmap
+      - /dev/nvsciipc
+      - /dev/nvgpu/igpu0/ctrl
+      - /dev/nvgpu/igpu0/power
+      - /dev/null:/dev/v4l2-nvdec
+      - /dev/null:/dev/v4l2-nvenc
+    group_add: [keep-groups]
+    security_opt: [label=disable, no-new-privileges]
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:47788/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  go-vod-cache: {}
