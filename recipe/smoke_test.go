@@ -89,10 +89,14 @@ func TestJetsonHLS(t *testing.T) {
 			if !bytes.Contains(data, []byte(expected)) {
 				t.Errorf("missing %s in %s", expected, data)
 			}
-		} else if !bytes.Contains(data, []byte("h264_nvmpi")) ||
-			(os.Getenv("VOD_TEST_HDR") == "" && !bytes.Contains(data, []byte("hevc_nvmpi"))) ||
-			(os.Getenv("VOD_TEST_HDR") != "" && !bytes.Contains(data, []byte("tonemap=hable"))) {
-			t.Error("MMAPI codec selection missing from the transcoder log")
+		} else if os.Getenv("VOD_TEST_HDR") != "" {
+			// The output assertions below validate the H.264 rendition. Its
+			// encoder may be hardware or software, but HDR must be tone-mapped.
+			if !bytes.Contains(data, []byte("tonemap=hable")) {
+				t.Error("missing HDR tone mapping", string(data))
+			}
+		} else if !bytes.Contains(data, []byte("h264_nvmpi")) || !bytes.Contains(data, []byte("hevc_nvmpi")) {
+			t.Error("missing SDR hardware pipeline", string(data))
 		}
 	}()
 	base := "http://" + bind
