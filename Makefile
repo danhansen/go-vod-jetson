@@ -1,6 +1,6 @@
-IMAGE ?= ghcr.io/danhansen/go-vod-jetson:11.1.4-l4t36.5.2-r4
+IMAGE ?= ghcr.io/danhansen/go-vod-jetson:11.1.4-l4t36.5.2-r5
 MEMORIES_SRC := $(abspath source)
-COMMIT := 6d045cac0d8ed77c0d04bb2ec7a10682616c3e1c
+COMMIT := e7afbb40b59bf4cd2341871fdb2ddc94068cfd58
 PAYLOAD := $(abspath payloads)
 export TMPDIR := $(abspath tmp)
 .PHONY: image packages
