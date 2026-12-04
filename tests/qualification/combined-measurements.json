@@ -1,0 +1,845 @@
+[
+  {
+    "name": "avc-baseline",
+    "pixels": "yuv420p",
+    "format": "yuv420p",
+    "frames": 12.0,
+    "status": 0,
+    "fault": false,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "mean": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "worst_frame_mean": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "maxima": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "quality": "exact"
+  },
+  {
+    "name": "avc-main",
+    "pixels": "yuv420p",
+    "format": "yuv420p",
+    "frames": 12.0,
+    "status": 0,
+    "fault": false,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "mean": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "worst_frame_mean": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "maxima": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "quality": "exact"
+  },
+  {
+    "name": "avc-high",
+    "pixels": "yuv420p",
+    "format": "yuv420p",
+    "frames": 12.0,
+    "status": 0,
+    "fault": false,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "mean": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "worst_frame_mean": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "maxima": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "quality": "exact"
+  },
+  {
+    "name": "hevc-420-8",
+    "pixels": "yuv420p",
+    "format": "yuv420p",
+    "frames": 12.0,
+    "status": 0,
+    "fault": false,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "mean": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "worst_frame_mean": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "maxima": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "quality": "exact"
+  },
+  {
+    "name": "hevc-444-8",
+    "pixels": "yuv444p",
+    "format": "yuv420p",
+    "frames": 12.0,
+    "status": 0,
+    "fault": false,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "mean": [
+      0.0,
+      0.5213,
+      0.922
+    ],
+    "worst_frame_mean": [
+      0.0,
+      0.5475,
+      0.9469
+    ],
+    "maxima": [
+      0.0,
+      58.0,
+      63.0
+    ],
+    "quality": "within tolerance"
+  },
+  {
+    "name": "hevc-420-10",
+    "pixels": "yuv420p10le",
+    "format": "yuv420p10le",
+    "frames": 12.0,
+    "status": 0,
+    "fault": false,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "mean": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "worst_frame_mean": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "maxima": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "quality": "exact"
+  },
+  {
+    "name": "hevc-444-10",
+    "pixels": "yuv444p10le",
+    "format": "yuv420p10le",
+    "frames": 12.0,
+    "status": 0,
+    "fault": false,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "mean": [
+      0.0,
+      0.5342,
+      0.9262
+    ],
+    "worst_frame_mean": [
+      0.0,
+      0.5609,
+      0.9464
+    ],
+    "maxima": [
+      0.0,
+      58.75,
+      62.25
+    ],
+    "quality": "within tolerance"
+  },
+  {
+    "name": "hevc-420-12",
+    "pixels": "yuv420p12le",
+    "format": "yuv420p10le",
+    "frames": 0.0,
+    "status": 69,
+    "fault": false,
+    "quality": "failed or incomplete"
+  },
+  {
+    "name": "hevc-444-12",
+    "pixels": "yuv444p12le",
+    "format": "yuv420p10le",
+    "frames": 0.0,
+    "status": 69,
+    "fault": false,
+    "quality": "failed or incomplete"
+  },
+  {
+    "name": "vp8",
+    "pixels": "yuv420p",
+    "format": "yuv420p",
+    "frames": 12.0,
+    "status": 0,
+    "fault": false,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "mean": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "worst_frame_mean": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "maxima": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "quality": "exact"
+  },
+  {
+    "name": "vp9-8",
+    "pixels": "yuv420p",
+    "format": "yuv420p",
+    "frames": 12.0,
+    "status": 0,
+    "fault": false,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "mean": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "worst_frame_mean": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "maxima": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "quality": "exact"
+  },
+  {
+    "name": "vp9-10",
+    "pixels": "yuv420p10le",
+    "format": "yuv420p10le",
+    "frames": 12.0,
+    "status": 0,
+    "fault": false,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "mean": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "worst_frame_mean": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "maxima": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "quality": "exact"
+  },
+  {
+    "name": "vp9-12",
+    "pixels": "yuv420p12le",
+    "format": "yuv420p10le",
+    "frames": 0.0,
+    "status": 69,
+    "fault": false,
+    "quality": "failed or incomplete"
+  },
+  {
+    "name": "mpeg2",
+    "pixels": "yuv420p",
+    "format": "yuv420p",
+    "frames": 12.0,
+    "status": 0,
+    "fault": false,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "mean": [
+      0.0114,
+      0.0221,
+      0.021
+    ],
+    "worst_frame_mean": [
+      0.0176,
+      0.0339,
+      0.0327
+    ],
+    "maxima": [
+      5.0,
+      6.0,
+      5.0
+    ],
+    "quality": "within tolerance"
+  },
+  {
+    "name": "mpeg4-simple",
+    "pixels": "yuv420p",
+    "format": "yuv420p",
+    "frames": 12.0,
+    "status": 0,
+    "fault": false,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "mean": [
+      0.0101,
+      0.0179,
+      0.0164
+    ],
+    "worst_frame_mean": [
+      0.0155,
+      0.0272,
+      0.0265
+    ],
+    "maxima": [
+      4.0,
+      4.0,
+      4.0
+    ],
+    "quality": "within tolerance"
+  },
+  {
+    "name": "mpeg4-asp",
+    "pixels": "yuv420p",
+    "format": "yuv420p",
+    "frames": 12.0,
+    "status": 0,
+    "fault": false,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "mean": [
+      0.0063,
+      0.0116,
+      0.0099
+    ],
+    "worst_frame_mean": [
+      0.0084,
+      0.015,
+      0.0135
+    ],
+    "maxima": [
+      3.0,
+      3.0,
+      2.0
+    ],
+    "quality": "within tolerance"
+  },
+  {
+    "name": "jpeg-420",
+    "pixels": "yuvj420p",
+    "format": "yuv420p",
+    "frames": 12.0,
+    "status": 0,
+    "fault": false,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "mean": [
+      0.0031,
+      0.2682,
+      0.4394
+    ],
+    "worst_frame_mean": [
+      0.0036,
+      0.2874,
+      0.4546
+    ],
+    "maxima": [
+      1.0,
+      39.0,
+      55.0
+    ],
+    "quality": "within tolerance"
+  },
+  {
+    "name": "mjpeg-420",
+    "pixels": "yuvj420p",
+    "format": "yuv420p",
+    "frames": 12.0,
+    "status": 0,
+    "fault": false,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "mean": [
+      0.0031,
+      0.2682,
+      0.4394
+    ],
+    "worst_frame_mean": [
+      0.0036,
+      0.2874,
+      0.4546
+    ],
+    "maxima": [
+      1.0,
+      39.0,
+      55.0
+    ],
+    "quality": "within tolerance"
+  },
+  {
+    "name": "jpeg-422h",
+    "pixels": "yuvj422p",
+    "format": "yuv420p",
+    "frames": 12.0,
+    "status": 0,
+    "fault": false,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "mean": [
+      0.0031,
+      0.4383,
+      0.6176
+    ],
+    "worst_frame_mean": [
+      0.0036,
+      0.4569,
+      0.6381
+    ],
+    "maxima": [
+      1.0,
+      48.0,
+      73.0
+    ],
+    "quality": "within tolerance"
+  },
+  {
+    "name": "mjpeg-422h",
+    "pixels": "yuvj422p",
+    "format": "yuv420p",
+    "frames": 12.0,
+    "status": 0,
+    "fault": false,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "mean": [
+      0.0031,
+      0.4383,
+      0.6176
+    ],
+    "worst_frame_mean": [
+      0.0036,
+      0.4569,
+      0.6381
+    ],
+    "maxima": [
+      1.0,
+      48.0,
+      73.0
+    ],
+    "quality": "within tolerance"
+  },
+  {
+    "name": "jpeg-422v",
+    "pixels": "yuvj440p",
+    "format": "yuv420p",
+    "frames": 0.0,
+    "status": 1,
+    "fault": false,
+    "quality": "failed or incomplete"
+  },
+  {
+    "name": "mjpeg-422v",
+    "pixels": "yuvj440p",
+    "format": "yuv420p",
+    "frames": 0.0,
+    "status": 1,
+    "fault": false,
+    "quality": "failed or incomplete"
+  },
+  {
+    "name": "jpeg-444",
+    "pixels": "yuvj444p",
+    "format": "yuv420p",
+    "frames": 12.0,
+    "status": 0,
+    "fault": false,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "mean": [
+      0.0031,
+      0.6446,
+      0.9913
+    ],
+    "worst_frame_mean": [
+      0.0036,
+      0.6668,
+      1.0089
+    ],
+    "maxima": [
+      1.0,
+      59.0,
+      65.0
+    ],
+    "quality": "within tolerance"
+  },
+  {
+    "name": "mjpeg-444",
+    "pixels": "yuvj444p",
+    "format": "yuv420p",
+    "frames": 12.0,
+    "status": 0,
+    "fault": false,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "mean": [
+      0.0031,
+      0.6446,
+      0.9913
+    ],
+    "worst_frame_mean": [
+      0.0036,
+      0.6668,
+      1.0089
+    ],
+    "maxima": [
+      1.0,
+      59.0,
+      65.0
+    ],
+    "quality": "within tolerance"
+  },
+  {
+    "name": "jpeg-gray",
+    "pixels": "gray",
+    "format": "yuv420p",
+    "frames": 12.0,
+    "status": 0,
+    "fault": false,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "mean": [
+      0.0031,
+      0.0,
+      0.0
+    ],
+    "worst_frame_mean": [
+      0.0036,
+      0.0,
+      0.0
+    ],
+    "maxima": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "quality": "within tolerance"
+  },
+  {
+    "name": "mjpeg-gray",
+    "pixels": "gray",
+    "format": "yuv420p",
+    "frames": 12.0,
+    "status": 0,
+    "fault": false,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "mean": [
+      0.0031,
+      0.0,
+      0.0
+    ],
+    "worst_frame_mean": [
+      0.0036,
+      0.0,
+      0.0
+    ],
+    "maxima": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "quality": "within tolerance"
+  }
+]

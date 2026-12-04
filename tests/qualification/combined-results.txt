@@ -1,0 +1,26 @@
+avc-baseline exact 12.0 [0.0, 0.0, 0.0]
+avc-main exact 12.0 [0.0, 0.0, 0.0]
+avc-high exact 12.0 [0.0, 0.0, 0.0]
+hevc-420-8 exact 12.0 [0.0, 0.0, 0.0]
+hevc-444-8 within tolerance 12.0 [0.0, 0.5213, 0.922]
+hevc-420-10 exact 12.0 [0.0, 0.0, 0.0]
+hevc-444-10 within tolerance 12.0 [0.0, 0.5342, 0.9262]
+hevc-420-12 failed or incomplete 0.0
+hevc-444-12 failed or incomplete 0.0
+vp8 exact 12.0 [0.0, 0.0, 0.0]
+vp9-8 exact 12.0 [0.0, 0.0, 0.0]
+vp9-10 exact 12.0 [0.0, 0.0, 0.0]
+vp9-12 failed or incomplete 0.0
+mpeg2 within tolerance 12.0 [0.0114, 0.0221, 0.021]
+mpeg4-simple within tolerance 12.0 [0.0101, 0.0179, 0.0164]
+mpeg4-asp within tolerance 12.0 [0.0063, 0.0116, 0.0099]
+jpeg-420 within tolerance 12.0 [0.0031, 0.2682, 0.4394]
+mjpeg-420 within tolerance 12.0 [0.0031, 0.2682, 0.4394]
+jpeg-422h within tolerance 12.0 [0.0031, 0.4383, 0.6176]
+mjpeg-422h within tolerance 12.0 [0.0031, 0.4383, 0.6176]
+jpeg-422v failed or incomplete 0.0
+mjpeg-422v failed or incomplete 0.0
+jpeg-444 within tolerance 12.0 [0.0031, 0.6446, 0.9913]
+mjpeg-444 within tolerance 12.0 [0.0031, 0.6446, 0.9913]
+jpeg-gray within tolerance 12.0 [0.0031, 0.0, 0.0]
+mjpeg-gray within tolerance 12.0 [0.0031, 0.0, 0.0]

@@ -1,0 +1,13 @@
+diff --git a/lencod/src/parset.c b/lencod/src/parset.c
+index 1668131..00284c7 100644
+--- a/lencod/src/parset.c
++++ b/lencod/src/parset.c
+@@ -690,7 +690,7 @@ int GenerateSeq_parameter_set_rbsp (VideoParameters *p_Vid, seq_parameter_set_rb
+   len+=write_ue_v ("SPS: seq_parameter_set_id",                    sps->seq_parameter_set_id,                      bitstream);
+ 
+   // Fidelity Range Extensions stuff
+-  if( is_FREXT_profile(sps->profile_idc) )
++  if( is_FREXT_profile(sps->profile_idc) || is_MVC_profile(sps->profile_idc) )
+   {
+     len+=write_ue_v ("SPS: chroma_format_idc",                        sps->chroma_format_idc,                          bitstream);    
+     if(sps->chroma_format_idc == YUV444) //if(p_Vid->yuv_format == YUV444)
