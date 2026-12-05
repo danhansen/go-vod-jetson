@@ -1,0 +1,9 @@
+# Native 12-bit capture on Xavier NX
+
+The R36.5.2 NVIDIA GStreamer decoder negotiated I420_12LE in NVMM. Its actual surface was semiplanar NV12_12LE, 1280×720 luma at two bytes per pixel and 640×360 interleaved chroma at four bytes per pair. Both plane pitches were 2560, although the V4L2 capture G_FMT described a luma stride of 1280. The working driver-owned capture queue used MMAP, ten slots, and EXPBUF plane zero once per slot. It queued all ten slots before STREAMON.
+
+The appsink probe uses NvBufSurface2Raw on the decoder-owned surface before conversion. Each 12-frame stream contained 16,588,800 samples. All luma, Cb and Cr samples matched an independent software decoder exactly for both HEVC Main 12 and VP9 Profile 2 12-bit. The low four padding bits were zero. The candidate FFmpeg and libnvmpi path with explicit P012 output produced the identical byte stream in both cases.
+
+The qualification GStreamer image uses matching nvidia-l4t-gstreamer, the Ubuntu GStreamer tools and kmod. The plugin tests for a loaded nvgpu module using lsmod. Its helper libraries must be on LD_LIBRARY_PATH (/usr/lib/aarch64-linux-gnu/nvidia and /opt/jetson/lib). The pipeline uses filesrc, matroskademux, h265parse or vp9parse, nvv4l2decoder, and the appsink in read.c. Use verify.py with the original Matroska fixture and raw output on a host with software decoding available.
+
+This result covers 4:2:0. It does not qualify 12-bit 4:4:4, other dimensions, HDR tone mapping, or color matrices.
