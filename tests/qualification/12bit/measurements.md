@@ -37,3 +37,14 @@ With QUALIFY_OMX_NATIVE=1 the diagnostic selects the native-buffer mode used in 
 The stock OMX CPU-output path was also instrumented at its existing NvRmSurfaceRead calls. Build trace-surface-read.c as an ARM64 shared object with cc -Wall -Wextra -shared -fPIC -o trace-surface-read.so trace-surface-read.c -ldl -pthread and preload it for the OMX diagnostic without QUALIFY_OMX_NATIVE. It forwards the original arguments and reports the read rectangle, status, caller offset and a signature of the first 64 returned bytes. The outputs were byte-identical to the uninstrumented runs.
 
 All three clips used one 1280×720 read and one 640×360 read per frame at the same libnvomx call site, with success reported on every read. The 8-bit 4:2:0 control showed five distinct luma signatures and two chroma signatures across the twelve pictures. Both 12-bit inputs had the same fixed signature for all twelve luma reads and for all twelve chroma reads. The standard output is therefore already blank by the time the vendor copies the surfaces. This observation does not identify whether the vendor selected an intermediate surface or the original NVDEC allocation. In particular, the successful GStreamer read of native 12-bit 4:2:0 proves that a blank OMX result alone cannot establish a hardware limitation.
+
+The native callback diagnostic now inspects the first descriptor's bytes within the component-reported payload bounds. It finds two successive records 88 bytes apart that carry the expected luma and interleaved chroma dimensions, followed by a format-like word. These are observations about this particular binary, not a declared descriptor ABI. The test runs with 12 successful callbacks for each of the six extracts from the same 1280×720 source.
+
+| HEVC input | First dimensions | Second dimensions | Adjacent words (hex) |
+| --- | --- | --- | --- |
+| 4:2:0 8-bit | 1280×720 | 640×360 | f12400408, f10880710 |
+| 4:2:0 10-bit | 1280×720 | 640×360 | f12400f10, f10282220 |
+| 4:2:0 12-bit | 1280×720 | 640×360 | f12401010, f10282420 |
+| 4:4:4 8-, 10-, and 12-bit | 1280×720 | 1280×720 | f12400408, f10880710 |
+
+The OpenMAX descriptor changes with bit depth for the 4:2:0 control group. All three 4:4:4 descriptors use the same format-like words as 8-bit 4:2:0 and twice the chroma width and height. This is evidence of the shape and possible precision of the exported representation. It leaves the actual contents of the backing storage and the decoder's internal precision unverified. Do not pass inferred descriptors to the driver or interpret them as a registered DMA-BUF. A documented native export with a per-plane pixel comparison is required before counting this transport as native-depth support.

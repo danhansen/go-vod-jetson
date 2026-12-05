@@ -4,6 +4,8 @@
 #include <condition_variable>
 #include <cstdio>
 #include <cstdlib>
+#include <cstdint>
+#include <inttypes.h>
 #include <cstring>
 #include <fstream>
 #include <iterator>
@@ -44,6 +46,22 @@ static OMX_ERRORTYPE filled(OMX_HANDLETYPE,OMX_PTR priv,OMX_BUFFERHEADERTYPE* b)
     else if (b->nFilledLen) {
         std::fprintf(stderr,"picture %u bytes=%u pts=%lld flags=%#x\n",s.count,b->nFilledLen,(long long)b->nTimeStamp,b->nFlags);
         if (!s.native && (!s.raw || fwrite(b->pBuffer+b->nOffset,1,b->nFilledLen,s.raw)!=b->nFilledLen)) s.bad_size=true;
+        // Report only geometry-shaped words inside the returned payload.
+        // The values are hypotheses until the SDK call-site trace corroborates them.
+        if (s.native && s.count == 0 && b->pBuffer && (b->nFlags & 0x10000000)) {
+            const auto *payload = b->pBuffer + b->nOffset;
+            for (size_t offset = 0; offset + 16 <= b->nFilledLen; offset += 4) {
+                uint32_t dimensions[2];
+                std::memcpy(dimensions, payload + offset, sizeof dimensions);
+                const auto width = dimensions[0], height = dimensions[1];
+                if ((width == 1280 || width == 640) && (height == 720 || height == 360)) {
+                    uint64_t color;
+                    std::memcpy(&color, payload + offset + 8, sizeof color);
+                    std::fprintf(stderr, "GEOMETRY offset=%zu %ux%u adjacent=%#" PRIx64 "\n",
+                                 offset, width, height, color);
+                }
+            }
+        }
         ++s.count;
     }
     s.free_out.push_back(b);s.ready.notify_all();return OMX_ErrorNone;
@@ -77,6 +95,10 @@ int main(int argc,char**argv){
     for(unsigned i=0;i<32;i++){OMX_VIDEO_PARAM_PORTFORMATTYPE q;init(q,1);q.nIndex=i;
         if(c->GetParameter(h,OMX_IndexParamVideoPortFormat,&q))break;
         std::fprintf(stderr,"output choice %u color=%#x\n",i,unsigned(q.eColorFormat));}
+    // The default input buffer is for the pre-stream 176x144 port.
+    in.nBufferSize = 512 * 1024;
+    CHECK(c->SetParameter(h, OMX_IndexParamPortDefinition, &in));
+    CHECK(getport(0, in));
     CHECK(c->SendCommand(h,OMX_CommandPortDisable,1,nullptr));
     if(!wait_for(s,[&]{return s.disabled;}))return 3;
     CHECK(c->SendCommand(h,OMX_CommandStateSet,OMX_StateIdle,nullptr));
