@@ -1,5 +1,7 @@
 # Same-source Xavier NX qualification
 
+The measurements below are retained as qualification evidence. Temporary tracing and exploratory programs mentioned in the reports are available in the original qualification commit `13c9e53`. The current tree keeps the hardware regression checks.
+
 The [report](report.md) records results and coverage gaps from the diagnostic ARM64 build. [NVIDIA inventory](coverage.md) identifies the hardware and software references. All raw input, output and logs from this run are retained on persistent SSD storage; the repository contains the recipes, measurements and asset hashes.
 
 ## Results after decoder and encoder fixes

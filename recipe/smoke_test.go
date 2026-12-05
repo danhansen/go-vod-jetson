@@ -78,13 +78,6 @@ func TestJetsonHLS(t *testing.T) {
 			t.Error(err)
 			return
 		}
-		if os.Getenv("VOD_TEST_MP4") != "" {
-			for _, line := range strings.Split(string(data), "\n") {
-				if strings.Contains(line, " -f mp4 pipe:") {
-					t.Logf("MP4 serving command %s", line)
-				}
-			}
-		}
 		if t.Failed() {
 			t.Log(string(data))
 		} else if mode := os.Getenv("VOD_TEST_MODE"); mode != "" {

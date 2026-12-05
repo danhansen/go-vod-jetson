@@ -4,4 +4,4 @@ nvidia-l4t-cuda.deb 88ea0b4e4da52ad4c8f7c1a68dd4040871bcdb88ce5e90856182f6bfd84c
 nvidia-l4t-multimedia-utils.deb 9ccb48b11743bf69c3d43352b81f25b87b5613ebb69b43b1bf55e18f15867458 https://repo.download.nvidia.com/jetson/t234/pool/main/n/nvidia-l4t-multimedia-utils/nvidia-l4t-multimedia-utils_36.5.2-20260716114719_arm64.deb
 nvidia-l4t-multimedia.deb 933d023cb2a0a129102c50035664fcec9a7a03059dd16830905f0f3569c39bbd https://repo.download.nvidia.com/jetson/t234/pool/main/n/nvidia-l4t-multimedia/nvidia-l4t-multimedia_36.5.2-20260716114719_arm64.deb
 mmapi-sdk.deb 110e0eef257736d3a4937ef0b4cfd6bc83a077646452ebb7e6ecf3ea3700de38 https://repo.download.nvidia.com/jetson/common/pool/main/n/nvidia-l4t-jetson-multimedia-api/nvidia-l4t-jetson-multimedia-api_36.5.2-20260716114719_arm64.deb
-nvmpi-src.tar.gz bfedc4e55c515eed61108c91139b1a32cea64832235bb2baf11074b84d89f7b0 https://codeload.github.com/danhansen/jetson-nvmpi/tar.gz/acac142e1631121e3c6a0eb3eeb68c218b0e3bcf
+nvmpi-src.tar.gz e44d2be439f67ea6ffe986779b24c69869ab78d854d7731b7db7d14ef0aaec9e https://codeload.github.com/danhansen/jetson-nvmpi/tar.gz/9ebc1da259420a9a8e4adbf86574a63707bf1322

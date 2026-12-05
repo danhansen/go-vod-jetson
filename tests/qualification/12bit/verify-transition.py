@@ -1,7 +1,6 @@
 """Compare HEVC frame color metadata across an in-band SPS change.
 
 Run with the two eight-frame Annex B fixtures and a disk-backed work path.
-Use --expect-stale only to reproduce the currently documented adapter bug.
 """
 import argparse
 from pathlib import Path
@@ -13,7 +12,6 @@ parser.add_argument("image")
 parser.add_argument("limited", type=Path)
 parser.add_argument("full", type=Path)
 parser.add_argument("work", type=Path)
-parser.add_argument("--expect-stale", action="store_true")
 args = parser.parse_args()
 
 work = args.work.resolve()
@@ -42,6 +40,6 @@ expected = ["tv"] * 8 + ["pc"] * 8
 software = decode_ranges("hevc")
 assert software == expected, software
 hardware = decode_ranges("hevc_nvmpi")
-assert hardware == (["tv"] * 16 if args.expect_stale else expected), hardware
+assert hardware == expected, hardware
 print("Software range by frame:", " ".join(software))
 print("Hardware range by frame:", " ".join(hardware))
