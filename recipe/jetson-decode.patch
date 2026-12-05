@@ -1,0 +1,402 @@
+--- a/libavcodec/dynlink_nvmpi.h
++++ b/libavcodec/dynlink_nvmpi.h
+@@ -49,6 +49,7 @@
+  * planes; width/height/type report the frame's size. get_frame2 holds the
+  * frame for the next call; the JPEG decoder drops the image (re-submit). */
+ #define NVMPI_ERR_FRAME_SIZE (-90)
++#define NVMPI_ERR_DEVICE (-5)
+ 
+ /* Opaque context handle.  Decoder and encoder each define their own
+  * internal struct; a handle must only be passed back to the API family
+@@ -59,7 +60,8 @@
+ typedef enum {
+     NV_PIX_NV12,
+     NV_PIX_YUV420,
+-    NV_PIX_P010
++    NV_PIX_P010,
++    NV_PIX_P012
+ } nvPixFormat;
+ 
+ /* Compressed bitstream codec selector. */
+--- a/libavcodec/nvmpi_dec.c
++++ b/libavcodec/nvmpi_dec.c
+@@ -58,13 +58,21 @@
+  */
+ #if LIBAVCODEC_VERSION_MAJOR >= 63
+ /* libavcodec 63 (FFmpeg 9.0+): pix_fmts on FFCodec directly */
+-#define NVMPI_DEC_PIXFMTS \
+-	.pix_fmts = (const enum AVPixelFormat[]){AV_PIX_FMT_YUV420P, AV_PIX_FMT_NV12, AV_PIX_FMT_P010LE, AV_PIX_FMT_DRM_PRIME, AV_PIX_FMT_NONE}
++#define NVMPI_DEC_PIXFMTS(list) \
++	.pix_fmts = list
+ #else
+ /* libavcodec 60-62 (FFmpeg 6.0-8.x): pix_fmts on public AVCodec sub-struct */
+-#define NVMPI_DEC_PIXFMTS \
+-	.p.pix_fmts = (const enum AVPixelFormat[]){AV_PIX_FMT_YUV420P, AV_PIX_FMT_NV12, AV_PIX_FMT_P010LE, AV_PIX_FMT_DRM_PRIME, AV_PIX_FMT_NONE}
++#define NVMPI_DEC_PIXFMTS(list) \
++	.p.pix_fmts = list
+ #endif
++
++static const enum AVPixelFormat nvmpi_8bit_formats[] = {
++	AV_PIX_FMT_YUV420P, AV_PIX_FMT_NV12, AV_PIX_FMT_DRM_PRIME, AV_PIX_FMT_NONE
++};
++static const enum AVPixelFormat nvmpi_deep_formats[] = {
++	AV_PIX_FMT_YUV420P, AV_PIX_FMT_NV12, AV_PIX_FMT_P010LE, AV_PIX_FMT_P012LE,
++	AV_PIX_FMT_DRM_PRIME, AV_PIX_FMT_NONE
++};
+ 
+ //valid range / default for the frame_pool_size AVOption (mirrors the size
+ //of libnvmpi's decoded-frame pool, i.e. how many frames may buffer up
+@@ -106,6 +114,8 @@
+ 	AVClass *av_class;
+ 	AVFrame *bufFrame;     //pre-allocated frame the next decode copies into
+ 	AVPacket *pkt;         //input holder for ff_decode_get_packet(); empty between calls
++	int terminal_error_reported;
++	int flush_error_pending;
+ 	int draining;          //ff_decode_get_packet() hit EOF; cleared by flush
+ 	int eos_sent;          //EOS marker put to libnvmpi (once per stream); cleared by flush
+ 	/* pkt_dts hints for output frames: FIFO of the dts of every packet put,
+@@ -146,6 +156,73 @@
+ };
+ 
+ 
++/* Locate the next Annex-B NAL header, preserving the input's three- or
++ * four-byte start codes. Returned offsets are bounded by size. */
++static int nvmpi_next_nal(const uint8_t *data, int size, int from, int *prefix)
++{
++    const uint8_t *one;
++
++    while (from < size && (one = memchr(data + from, 1, size - from))) {
++        int i = one - data;
++        from = i + 1;
++        if (i >= 2 && from < size && !data[i - 1] && !data[i - 2]) {
++            *prefix = i - (i >= 3 && !data[i - 3] ? 3 : 2);
++            return from;
++        }
++    }
++    *prefix = size;
++    return size;
++}
++
++/* libnvmpi returns pictures without view IDs. Present the independently
++ * decodable AVC base substream: discard extension VCL, prefix NALs and
++ * subset SPS. Never discard ordinary SPS/PPS or feed a zero-byte EOS for
++ * an extension-only packet. h264_mp4toannexb converts length-prefixed input.
++ * Ordinary 2D packets pass through unchanged, without allocating or copying. */
++static int nvmpi_base_payload(AVCodecContext *avctx, nvPacket *packet,
++                              uint8_t **owned)
++{
++    const uint8_t *data = packet->payload;
++    int size = packet->payload_size, keep = 0, used = 0, prefix;
++    int hdr;
++
++    *owned = NULL;
++    if (avctx->codec_id != AV_CODEC_ID_H264 || !size)
++        return 0;
++    hdr = nvmpi_next_nal(data, size, 0, &prefix);
++    while (hdr < size) {
++        int next_prefix;
++        int next_hdr = nvmpi_next_nal(data, size, hdr + 1, &next_prefix);
++        unsigned type = data[hdr] & 31;
++        if (type == 14 || type == 15 || type == 20 || type == 21) {
++            if (!*owned && !(*owned = av_malloc(size)))
++                return AVERROR(ENOMEM);
++            memcpy(*owned + used, data + keep, prefix - keep);
++            used += prefix - keep;
++            keep = next_prefix;
++        }
++        hdr = next_hdr;
++        prefix = next_prefix;
++    }
++    if (*owned) {
++        memcpy(*owned + used, data + keep, size - keep);
++        packet->payload      = *owned;
++        packet->payload_size = used + size - keep;
++    }
++    return 0;
++}
++
++/* Initial and post-seek priming receive Annex-B extradata only. */
++static int nvmpi_prime_base(AVCodecContext *avctx, nvmpictx *ctx, nvPacket *packet)
++{
++    uint8_t *owned;
++    int ret = nvmpi_base_payload(avctx, packet, &owned);
++    if (ret >= 0 && packet->payload_size)
++        ret = nvmpi_decoder_put_packet(ctx, packet);
++    av_free(owned);
++    return ret;
++}
++
+ //AVCodec/FFCodec .init callback: validate options/pix_fmt, build the
+ //nvDecParam from the AVOptions, pre-allocate the first output AVFrame
+ //(bufFrame) and create the libnvmpi decoder (which starts its internal
+@@ -154,7 +231,7 @@
+ {
+ 	nvmpiDecodeContext *nvmpi_context = avctx->priv_data;
+ 	nvDecParam param={0};
+-	enum AVPixelFormat choices[5];
++	enum AVPixelFormat choices[6];
+ 	int nchoices;
+ 
+ 	/* Load libnvmpi.so via dlopen on first use.  If the library is not
+@@ -210,7 +287,7 @@
+ 	param.height = avctx->height;
+ 
+ 	//Output pixel-format negotiation. The decoder can emit YUV420P, NV12, or
+-	//(HEVC Main10 only) 10-bit P010LE, all produced natively by the VIC
++	//(HEVC or VP9 10-bit) 10-bit P010LE, all produced natively by the VIC
+ 	//transform — no software conversion. Selection precedence:
+ 	//  1. explicit -output_format option (the reliable CLI knob; non-hwaccel
+ 	//     decoders otherwise always get pix_fmts[0] from default get_format);
+@@ -223,8 +300,13 @@
+ 	nchoices = 0;
+ 	choices[nchoices++] = AV_PIX_FMT_YUV420P;
+ 	choices[nchoices++] = AV_PIX_FMT_NV12;
+-	if(avctx->codec_id == AV_CODEC_ID_HEVC)
++	if(avctx->codec_id == AV_CODEC_ID_HEVC || avctx->codec_id == AV_CODEC_ID_VP9)
+ 		choices[nchoices++] = AV_PIX_FMT_P010LE;
++	int (*query)(nvCodingType, int, nvPixFormat) = dlsym(nvmpi_lib_handle, "nvmpi_query_codec");
++	int p012 = (avctx->codec_id == AV_CODEC_ID_HEVC || avctx->codec_id == AV_CODEC_ID_VP9) &&
++	           query && query(param.codingType, 0, NV_PIX_P012) == 0;
++	if (p012)
++		choices[nchoices++] = AV_PIX_FMT_P012LE;
+ 	choices[nchoices++] = AV_PIX_FMT_DRM_PRIME;
+ 	choices[nchoices] = AV_PIX_FMT_NONE;
+ 
+@@ -252,15 +334,18 @@
+ 	else if(avctx->pix_fmt != AV_PIX_FMT_YUV420P &&
+ 	        avctx->pix_fmt != AV_PIX_FMT_NV12 &&
+ 	        avctx->pix_fmt != AV_PIX_FMT_P010LE &&
++	        avctx->pix_fmt != AV_PIX_FMT_P012LE &&
+ 	        avctx->pix_fmt != AV_PIX_FMT_DRM_PRIME)
+ 	{
+ 		enum AVPixelFormat got = ff_get_format(avctx, choices);
+-		avctx->pix_fmt = (got != AV_PIX_FMT_NONE) ? got : AV_PIX_FMT_YUV420P;
+-	}
+-
+-	if(avctx->pix_fmt == AV_PIX_FMT_P010LE && avctx->codec_id != AV_CODEC_ID_HEVC)
+-	{
+-		av_log(avctx, AV_LOG_ERROR, "P010LE (10-bit) output is only supported for HEVC streams.\n");
++		if (got == AV_PIX_FMT_NONE)
++			return AVERROR(EINVAL);
++		avctx->pix_fmt = got;
++	}
++
++	if(avctx->pix_fmt == AV_PIX_FMT_P010LE && avctx->codec_id != AV_CODEC_ID_HEVC && avctx->codec_id != AV_CODEC_ID_VP9)
++	{
++		av_log(avctx, AV_LOG_ERROR, "P010LE (10-bit) output is only supported for HEVC and VP9 streams.\n");
+ 		return AVERROR_INVALIDDATA;
+ 	}
+ 
+@@ -271,6 +356,13 @@
+ 			break;
+ 		case AV_PIX_FMT_NV12:
+ 			param.pixFormat = NV_PIX_NV12;
++			break;
++		case AV_PIX_FMT_P012LE:
++			if (!p012) {
++				av_log(avctx, AV_LOG_ERROR, "Installed decoder does not support P012 output.\n");
++				return AVERROR(ENOSYS);
++			}
++			param.pixFormat = NV_PIX_P012;
+ 			break;
+ 		case AV_PIX_FMT_P010LE:
+ 			param.pixFormat = NV_PIX_P010;
+@@ -379,7 +471,7 @@
+ 		packet.payload=avctx->extradata;
+ 		packet.pts=0;
+ 
+-		if(nvmpi_decoder_put_packet(nvmpi_context->ctx, &packet) < 0)
++		if(nvmpi_prime_base(avctx, nvmpi_context->ctx, &packet) < 0)
+ 		{
+ 			//not fatal: the stream may still carry in-band parameter sets
+ 			av_log(avctx, AV_LOG_WARNING, "Failed to prime decoder with extradata.\n");
+@@ -494,6 +586,7 @@
+ 	AVPacket *pkt = nvmpi_context->pkt;
+ 	nvPacket packet = {0};
+ 	int size = pkt->size;
++	uint8_t *owned;
+ 	int res;
+ 
+ 	/* An empty payload is libnvmpi's EOS marker. Input packets never
+@@ -507,6 +600,12 @@
+ 	packet.payload_size=size;
+ 	packet.payload=pkt->data;
+ 	packet.pts = (pkt->pts != AV_NOPTS_VALUE) ? pkt->pts : NVMPI_DEC_NOPTS_US;
++	res = nvmpi_base_payload(avctx, &packet, &owned);
++	if (res < 0 || !packet.payload_size) {
++		av_free(owned);
++		av_packet_unref(pkt);
++		return res;
++	}
+ 	/* Queue this packet's dts as the pkt_dts hint of a later output frame
+ 	 * (nvmpi_receive_frame). Ring full: drop the oldest hint, so indexing
+ 	 * stays inside dts_fifo whatever the input. */
+@@ -515,6 +614,7 @@
+ 	nvmpi_context->dts_fifo[nvmpi_context->dts_wr++ % NVMPI_DTS_FIFO] = pkt->dts;
+ 
+ 	res=nvmpi_decoder_put_packet(nvmpi_context->ctx,&packet);
++	av_free(owned);
+ 	av_packet_unref(pkt);   //single release point of the pending packet
+ 	if(res < 0)
+ 	{
+@@ -524,6 +624,7 @@
+ 		av_log(avctx, AV_LOG_ERROR,
+ 		       "nvmpi_decoder_put_packet failed (code=%d, packet=%d bytes).\n",
+ 		       res, size);
++		if (res == NVMPI_ERR_DEVICE) return AVERROR(EIO);
+ 		return (res == -3) ? AVERROR_INVALIDDATA : AVERROR_EXTERNAL;
+ 	}
+ 	return 0;
+@@ -640,7 +741,15 @@
+ static int nvmpi_receive_frame(AVCodecContext *avctx, AVFrame *frame)
+ {
+ 	nvmpiDecodeContext *c = avctx->priv_data;
+-	int ret = nvmpi_receive_frame_core(avctx, frame);
++	int ret;
++	if (c->flush_error_pending) {
++		c->flush_error_pending = 0;
++		c->terminal_error_reported = 1;
++		return AVERROR(EIO);
++	}
++	if (c->terminal_error_reported) return AVERROR_EOF;
++	ret = nvmpi_receive_frame_core(avctx, frame);
++	if (ret == AVERROR(EIO)) c->terminal_error_reported = 1;
+ 
+ 	if (ret == 0) {
+ 		//Packet had no pts (raw elementary stream): report none, so the
+@@ -662,7 +771,14 @@
+ {
+ 	nvmpiDecodeContext *nvmpi_context = avctx->priv_data;
+ 
+-	nvmpi_decoder_flush(nvmpi_context->ctx);
++	if (nvmpi_decoder_flush(nvmpi_context->ctx) < 0) {
++		// The flush callback is void. Surface the failure on receive
++		// instead of submitting parameter sets to an unusable session.
++		nvmpi_context->flush_error_pending = 1;
++		return;
++	}
++	nvmpi_context->terminal_error_reported = 0;
++	nvmpi_context->flush_error_pending = 0;
+ 
+ 	/* Seek/restart: input is live again. The packet holder is always
+ 	 * empty between receive_frame calls; unref is a defensive no-op. */
+@@ -681,7 +797,7 @@
+ 		packet.payload=avctx->extradata;
+ 		packet.pts=0;
+ 		{
+-			int put_ret = nvmpi_decoder_put_packet(nvmpi_context->ctx, &packet);
++			int put_ret = nvmpi_prime_base(avctx, nvmpi_context->ctx, &packet);
+ 			if (put_ret < 0)
+ 				av_log(avctx, AV_LOG_WARNING,
+ 				       "nvmpi: failed to re-prime decoder with extradata "
+@@ -704,7 +820,7 @@
+     { "max_perf", "Enable max performance mode (lifts NVDEC clock governor)", OFFSET(max_perf), AV_OPT_TYPE_BOOL, {.i64 = 1 }, 0, 1, VD, "max_perf" },
+     { "disable_dpb", "Disable decoded-picture-buffer reordering (low-latency, B-frame-free streams only)", OFFSET(disable_dpb), AV_OPT_TYPE_BOOL, {.i64 = 0 }, 0, 1, VD, "disable_dpb" },
+     { "wait_timeout", "Blocking wait timeout in milliseconds for low-delay mode (0 = default 500ms)", OFFSET(wait_timeout), AV_OPT_TYPE_INT, {.i64 = OPT_wait_timeout_AUTO }, 0, OPT_wait_timeout_MAX, VD, "wait_timeout" },
+-    { "output_format", "Decoder output pixel format (default auto=yuv420p; nv12; p010le for 10-bit HEVC)", OFFSET(output_format), AV_OPT_TYPE_PIXEL_FMT, {.i64 = AV_PIX_FMT_NONE }, -1, INT_MAX, VD },
++    { "output_format", "Decoder output pixel format (default auto=yuv420p; nv12; p010le/p012le for high-bit-depth HEVC/VP9)", OFFSET(output_format), AV_OPT_TYPE_PIXEL_FMT, {.i64 = AV_PIX_FMT_NONE }, -1, INT_MAX, VD },
+     { NULL }
+ };
+ 
+@@ -721,7 +837,7 @@
+ //FFCodec variant for libavcodec >= 60 (FFmpeg 6.0+). The matching extern in
+ //allcodecs.c is "extern const FFCodec". Capabilities: DELAY, AVOID_PROBING,
+ //HARDWARE. BSFS inserts h264/hevc mp4toannexb for Annex-B NAL units.
+-#define NVMPI_DEC(NAME, ID, BSFS) \
++#define NVMPI_DEC(NAME, ID, BSFS, FMTS) \
+ 	NVMPI_DEC_CLASS(NAME) \
+ 	const FFCodec ff_##NAME##_nvmpi_decoder = { \
+ 		.p.name           = #NAME "_nvmpi", \
+@@ -738,7 +854,7 @@
+ 		.p.capabilities   = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_AVOID_PROBING | AV_CODEC_CAP_HARDWARE, \
+ 		.caps_internal  = FF_CODEC_CAP_INIT_CLEANUP, \
+ 		/* libavcodec 63 (FFmpeg 9.0+): pix_fmts moved from AVCodec to FFCodec */ \
+-		NVMPI_DEC_PIXFMTS, \
++		NVMPI_DEC_PIXFMTS(FMTS), \
+ 		.bsfs           = BSFS, \
+ 		.p.wrapper_name   = "nvmpi", \
+ 	};
+@@ -747,11 +863,11 @@
+ //Instantiate the nvmpi decoders. Each expansion must have a matching
+ //extern in allcodecs.c and a CONFIG_*_NVMPI_DECODER Makefile/configure
+ //entry (added by ffpatch.sh / the version overlays).
+-NVMPI_DEC(h264,  AV_CODEC_ID_H264,"h264_mp4toannexb");
+-NVMPI_DEC(hevc,  AV_CODEC_ID_HEVC,"hevc_mp4toannexb");
+-NVMPI_DEC(mpeg2, AV_CODEC_ID_MPEG2VIDEO,NULL);
+-NVMPI_DEC(mpeg4, AV_CODEC_ID_MPEG4,NULL);
+-NVMPI_DEC(vp9,  AV_CODEC_ID_VP9,NULL);
+-NVMPI_DEC(vp8, AV_CODEC_ID_VP8,NULL);
++NVMPI_DEC(h264,  AV_CODEC_ID_H264,"h264_mp4toannexb", nvmpi_8bit_formats);
++NVMPI_DEC(hevc,  AV_CODEC_ID_HEVC,"hevc_mp4toannexb", nvmpi_deep_formats);
++NVMPI_DEC(mpeg2, AV_CODEC_ID_MPEG2VIDEO,NULL, nvmpi_8bit_formats);
++NVMPI_DEC(mpeg4, AV_CODEC_ID_MPEG4,NULL, nvmpi_8bit_formats);
++NVMPI_DEC(vp9,  AV_CODEC_ID_VP9,NULL, nvmpi_deep_formats);
++NVMPI_DEC(vp8, AV_CODEC_ID_VP8,NULL, nvmpi_8bit_formats);
+ //No bsf: libnvmpi takes one low-overhead-format temporal unit per packet as is.
+-NVMPI_DEC(av1, AV_CODEC_ID_AV1,NULL);
++NVMPI_DEC(av1, AV_CODEC_ID_AV1,NULL, nvmpi_8bit_formats);
+--- a/libavcodec/nvmpi_dec_fd2.h
++++ b/libavcodec/nvmpi_dec_fd2.h
+@@ -66,6 +66,8 @@
+                    "(struct_size/handle mismatch).\n");
+             return AVERROR_EXTERNAL;
+         }
++        if (res == NVMPI_ERR_DEVICE)
++            return AVERROR(EIO);
+         if (res < 0)
+             return 1;   /* no frame (non-blocking), timeout or shutdown */
+ 
+@@ -167,6 +169,8 @@
+         res = nvmpi_decoder_get_frame_fd(ctx, &dmabuf_fd, &width, &height,
+                                          &pitch, &timestamp, &release,
+                                          &release_opaque, wait);
++        if (res == NVMPI_ERR_DEVICE)
++            return AVERROR(EIO);
+         if (res < 0)
+             return 1;
+ 
+--- a/libavcodec/nvmpi_dec_sw.h
++++ b/libavcodec/nvmpi_dec_sw.h
+@@ -241,6 +241,8 @@
+                "nvmpi_decoder_get_frame2 rejected its arguments.\n");
+         return AVERROR_EXTERNAL;
+     }
++    if (res == NVMPI_ERR_DEVICE)
++        return AVERROR(EIO);
+     if (res < 0)
+         return 1;   /* no decoded frame ready (or bounded wait timed out) */
+     /* res > 0: a frame was dequeued but the CPU map for the copy failed; the
+--- a/fftools/ffmpeg_dec.c
++++ b/fftools/ffmpeg_dec.c
+@@ -912,6 +912,11 @@
+     DecThreadContext dt;
+     int ret = 0, input_status = 0;
+ 
++    int check_views = dp->nb_views_requested &&
++                      (dp->nb_views_requested > 1 ||
++                       dp->views_requested[0].vs.type != VIEW_SPECIFIER_TYPE_IDX ||
++                       dp->views_requested[0].vs.val != 0);
++
+     ret = dec_thread_init(&dt);
+     if (ret < 0)
+         goto finish;
+@@ -945,6 +950,19 @@
+             ret = dec_standalone_open(dp, dt.pkt);
+             if (ret < 0)
+                 goto finish;
++        }
++
++        // Views are requested after ordinary decoders open. Any decoder
++        // which selected its pixel format at open time may never call
++        // get_format() again, so check the multiview API before feeding it.
++        if (check_views) {
++            if (!av_opt_find(dp->dec_ctx, "view_ids_available", NULL, 0, AV_OPT_SEARCH_CHILDREN)) {
++                av_log(dp, AV_LOG_ERROR, "Multiview decoding requested, but decoder '%s' does not support it\n",
++                       dp->dec_ctx->codec->name);
++                ret = AVERROR(ENOSYS);
++                goto finish;
++            }
++            check_views = 0;
+         }
+ 
+         ret = packet_decode(dp, have_data ? dt.pkt : NULL, dt.frame);

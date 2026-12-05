@@ -1,0 +1,135 @@
+{
+  "ffmpeg_source": "FFmpeg 9.0.2, nvmpi patch base c36aadc7d3f2faed8a02eabb3ecb19d3730ea81b, plus local VP9/P012 diagnostic changes",
+  "base_image": "b1288ef200f7a38adc3d86e6a3b720636ce0e8cfa69b31ec061435ae66888de0",
+  "candidate_image": "052383a8947cf2551c005566969339fcde3c75cc452e49e9c000b6466506b6f9",
+  "direct_cases": [
+    {
+      "case": "avc-2d-default",
+      "rc": 0,
+      "bytes": 16588800,
+      "frames": 12.0,
+      "sha256": "8b80271475fe2a6d726bab2b7554bd762ff40644e9a95dd12456c88625484dca",
+      "fault": false
+    },
+    {
+      "case": "hevc-2d-default",
+      "rc": 0,
+      "bytes": 16588800,
+      "frames": 12.0,
+      "sha256": "be82981049a92379c6ba659a681a3d2f6e977d915f7330c36c9d90206d73f567",
+      "fault": false
+    },
+    {
+      "case": "mvc-annexb-0",
+      "rc": 0,
+      "bytes": 16588800,
+      "frames": 12.0,
+      "sha256": "e639c612ec8fe08d86a64f5907cb92c313c861b39054b47d256a80926a1f62ff",
+      "fault": false
+    },
+    {
+      "case": "mvc-annexb-1",
+      "rc": 218,
+      "bytes": 0,
+      "frames": 0.0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "fault": false
+    },
+    {
+      "case": "mvc-annexb-all",
+      "rc": 218,
+      "bytes": 0,
+      "frames": 0.0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "fault": false
+    },
+    {
+      "case": "mvc-annexb-default",
+      "rc": 0,
+      "bytes": 16588800,
+      "frames": 12.0,
+      "sha256": "e639c612ec8fe08d86a64f5907cb92c313c861b39054b47d256a80926a1f62ff",
+      "fault": false
+    },
+    {
+      "case": "mvc-avcc-1-mp4",
+      "rc": 218,
+      "bytes": 0,
+      "frames": 0.0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "fault": false
+    },
+    {
+      "case": "mvc-avcc-default-mp4",
+      "rc": 0,
+      "bytes": 16588800,
+      "frames": 12.0,
+      "sha256": "e639c612ec8fe08d86a64f5907cb92c313c861b39054b47d256a80926a1f62ff",
+      "fault": false
+    },
+    {
+      "case": "mvc-native-1",
+      "rc": 218,
+      "bytes": 0,
+      "frames": 0.0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "fault": false
+    },
+    {
+      "case": "mvhevc-annexb-1",
+      "rc": 218,
+      "bytes": 0,
+      "frames": 0.0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "fault": false
+    },
+    {
+      "case": "mvhevc-annexb-default",
+      "rc": 0,
+      "bytes": 16588800,
+      "frames": 12.0,
+      "sha256": "e3d42da20f7497b180768f05d6b0eff1cdc788ccf4c8142eb0872e9698293bb5",
+      "fault": false
+    },
+    {
+      "case": "mvhevc-hvcc-valid-1-mp4",
+      "rc": 218,
+      "bytes": 0,
+      "frames": 0.0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "fault": false
+    },
+    {
+      "case": "mvhevc-hvcc-valid-all-mp4",
+      "rc": 218,
+      "bytes": 0,
+      "frames": 0.0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "fault": false
+    },
+    {
+      "case": "mvhevc-hvcc-valid-default-mp4",
+      "rc": 0,
+      "bytes": 16588800,
+      "frames": 12.0,
+      "sha256": "e3d42da20f7497b180768f05d6b0eff1cdc788ccf4c8142eb0872e9698293bb5",
+      "fault": false
+    },
+    {
+      "case": "mvhevc-native-1",
+      "rc": 0,
+      "bytes": 16588800,
+      "frames": 12.0,
+      "sha256": "fef3bd29adb5dc12acb3ad34cca0bd90f673949aabace1a260cba59654c7a089",
+      "fault": false
+    },
+    {
+      "case": "mvhevc-native-valid-1-mp4",
+      "rc": 0,
+      "bytes": 16588800,
+      "frames": 12.0,
+      "sha256": "fef3bd29adb5dc12acb3ad34cca0bd90f673949aabace1a260cba59654c7a089",
+      "fault": false
+    }
+  ]
+}

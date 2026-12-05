@@ -2,13 +2,13 @@ ARG BASE=docker.io/library/ubuntu@sha256:2926e8e6ef0b816e19849e33ccc728c72b921a4
 FROM ${BASE} AS ffmpeg
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends gcc g++ make pkg-config libssl-dev libzimg-dev libx264-dev patch xz-utils perl libc6-dev && rm -rf /var/lib/apt/lists/*
 WORKDIR /build
-COPY payloads/ffmpeg-9.0.2.tar.xz payloads/nvmpi.patch recipe/typed-context.patch recipe/hevc-p010.patch ./
-RUN echo '8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e  ffmpeg-9.0.2.tar.xz' | sha256sum -c - && echo '283295eb7b54c71c9618ebe0d087d30c4dad9eca6d6b35c4ebd53e273e23d1af  nvmpi.patch' | sha256sum -c - && tar xf ffmpeg-9.0.2.tar.xz && cd ffmpeg-9.0.2 && patch -p1 < ../nvmpi.patch && patch -p1 < ../typed-context.patch && patch -p1 < ../hevc-p010.patch
+COPY payloads/ffmpeg-9.0.2.tar.xz payloads/nvmpi.patch recipe/typed-context.patch recipe/hevc-p010.patch recipe/jetson-decode.patch ./
+RUN echo '8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e  ffmpeg-9.0.2.tar.xz' | sha256sum -c - && echo '283295eb7b54c71c9618ebe0d087d30c4dad9eca6d6b35c4ebd53e273e23d1af  nvmpi.patch' | sha256sum -c - && tar xf ffmpeg-9.0.2.tar.xz && cd ffmpeg-9.0.2 && patch -p1 < ../nvmpi.patch && patch -p1 < ../typed-context.patch && patch -p1 < ../hevc-p010.patch && patch -p1 < ../jetson-decode.patch
 WORKDIR /build/ffmpeg-9.0.2
 RUN ./configure --disable-autodetect --disable-doc --disable-debug --disable-everything --disable-ffplay --enable-ffmpeg --enable-ffprobe --enable-nvmpi --enable-openssl --enable-version3 --enable-gpl --enable-libx264 --enable-libzimg \
-  --enable-protocol=file,pipe,http,https,tcp,tls,crypto --enable-demuxer=mov,matroska,mpegts,avi,h264,hevc,rawvideo,aac,mp3,hls \
-  --enable-parser=h264,hevc,aac,aac_latm,mpegaudio,vp9,opus,ac3,mpeg4video \
-  --enable-decoder=h264,hevc,h264_nvmpi,hevc_nvmpi,rawvideo,aac,mp3,ac3,eac3,opus,vorbis,vp8,vp9,mpeg4,mjpeg,pcm_s16le,pcm_s24le \
+  --enable-protocol=file,pipe,http,https,tcp,tls,crypto --enable-demuxer=image2,mjpeg,mov,matroska,mpegts,avi,h264,hevc,rawvideo,aac,mp3,hls \
+  --enable-parser=mjpeg,h264,hevc,aac,aac_latm,mpegaudio,vp9,opus,ac3,mpeg4video \
+  --enable-decoder=h264,hevc,h264_nvmpi,hevc_nvmpi,vp9_nvmpi,mjpeg_nvmpi,rawvideo,aac,mp3,ac3,eac3,opus,vorbis,vp8,vp9,mpeg4,mjpeg,pcm_s16le,pcm_s24le \
   --enable-encoder=libx264,h264_nvmpi,hevc_nvmpi,aac,rawvideo,mjpeg,wrapped_avframe --enable-muxer=mp4,mov,hls,mpegts,h264,hevc,framemd5,null,image2,image2pipe \
   --enable-bsf=h264_mp4toannexb,hevc_mp4toannexb,aac_adtstoasc,extract_extradata --enable-filter=showinfo,scale,format,transpose,setsar,fps,aresample,aformat,pad,select,tile,thumbnail,split,setpts,crop,zscale,tonemap \
   && make -j2 ffmpeg ffprobe && install -D ffmpeg /out/jetson-ffmpeg && install -D ffprobe /out/jetson-ffprobe

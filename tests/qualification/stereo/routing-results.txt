@@ -1,0 +1,8 @@
+mvc-base 0 {'view0.yuv': 'e639c612ec8fe08d86a64f5907cb92c313c861b39054b47d256a80926a1f62ff'} kernel_fault False
+mvc-avcc-base 0 {'view0.yuv': 'e639c612ec8fe08d86a64f5907cb92c313c861b39054b47d256a80926a1f62ff'} kernel_fault False
+mvc-unavailable 3 {} kernel_fault False
+mvhevc-base 0 {'view0.yuv': 'e3d42da20f7497b180768f05d6b0eff1cdc788ccf4c8142eb0872e9698293bb5'} kernel_fault False
+mvhevc-valid-mp4-base 0 {'view0.yuv': 'e3d42da20f7497b180768f05d6b0eff1cdc788ccf4c8142eb0872e9698293bb5'} kernel_fault False
+mvhevc-both 0 {'view0.yuv': 'e3d42da20f7497b180768f05d6b0eff1cdc788ccf4c8142eb0872e9698293bb5', 'view1.yuv': 'fef3bd29adb5dc12acb3ad34cca0bd90f673949aabace1a260cba59654c7a089'} kernel_fault False
+mvhevc-valid-mp4-both 0 {'view0.yuv': 'e3d42da20f7497b180768f05d6b0eff1cdc788ccf4c8142eb0872e9698293bb5', 'view1.yuv': 'fef3bd29adb5dc12acb3ad34cca0bd90f673949aabace1a260cba59654c7a089'} kernel_fault False
+mvhevc-right 0 {'view1.yuv': 'fef3bd29adb5dc12acb3ad34cca0bd90f673949aabace1a260cba59654c7a089'} kernel_fault False
