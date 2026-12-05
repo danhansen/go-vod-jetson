@@ -1,0 +1,1379 @@
+[
+  {
+    "name": "c-api-hevc-main10",
+    "api": "libnvmpi-C",
+    "codec": "H265",
+    "input": "p010le",
+    "options": [],
+    "output": "clip.hevc",
+    "rc": 0,
+    "bytes": 270771,
+    "kernel_fault": false,
+    "stream": {
+      "codec_name": "hevc",
+      "profile": "Main 10",
+      "width": 1280,
+      "height": 720,
+      "pix_fmt": "yuv420p10le",
+      "level": 153,
+      "color_range": "tv",
+      "avg_frame_rate": "25/1",
+      "nb_read_frames": "12"
+    },
+    "decoded": 12,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "psnr": [
+      52.1,
+      50.54,
+      49.89
+    ],
+    "exact": false,
+    "comparison_format": "yuv420p10le"
+  },
+  {
+    "name": "ff-avc-baseline",
+    "api": "ffmpeg",
+    "codec": "H264",
+    "input": "yuv420p",
+    "options": [
+      "-profile:v",
+      "baseline"
+    ],
+    "output": "clip.h264",
+    "bytes": 282278,
+    "rc": 0,
+    "seconds": 1.188,
+    "kernel_fault": false,
+    "stream": {
+      "codec_name": "h264",
+      "profile": "Constrained Baseline",
+      "width": 1280,
+      "height": 720,
+      "pix_fmt": "yuv420p",
+      "level": 31,
+      "color_range": "tv",
+      "avg_frame_rate": "25/1",
+      "nb_read_frames": "12"
+    },
+    "decoded": 12,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "psnr": [
+      52.41,
+      50.22,
+      49.7
+    ],
+    "exact": false,
+    "comparison_format": "yuv420p",
+    "sps": {
+      "profile_idc": 66,
+      "constraint_set0_flag": 0,
+      "constraint_set1_flag": 1,
+      "constraint_set2_flag": 0,
+      "constraint_set3_flag": 0,
+      "constraint_set4_flag": 0,
+      "constraint_set5_flag": 0
+    }
+  },
+  {
+    "name": "ff-avc-high",
+    "api": "ffmpeg",
+    "codec": "H264",
+    "input": "yuv420p",
+    "options": [
+      "-profile:v",
+      "high"
+    ],
+    "output": "clip.h264",
+    "bytes": 271578,
+    "rc": 0,
+    "seconds": 1.213,
+    "kernel_fault": false,
+    "stream": {
+      "codec_name": "h264",
+      "profile": "High",
+      "width": 1280,
+      "height": 720,
+      "pix_fmt": "yuv420p",
+      "level": 31,
+      "color_range": "tv",
+      "avg_frame_rate": "25/1",
+      "nb_read_frames": "12"
+    },
+    "decoded": 12,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "psnr": [
+      53.03,
+      50.93,
+      50.5
+    ],
+    "exact": false,
+    "comparison_format": "yuv420p",
+    "sps": {
+      "profile_idc": 100,
+      "constraint_set0_flag": 0,
+      "constraint_set1_flag": 0,
+      "constraint_set2_flag": 0,
+      "constraint_set3_flag": 0,
+      "constraint_set4_flag": 0,
+      "constraint_set5_flag": 0,
+      "qpprime_y_zero_transform_bypass_flag": 0
+    }
+  },
+  {
+    "name": "ff-avc-high-nv12",
+    "api": "ffmpeg",
+    "codec": "H264",
+    "input": "nv12",
+    "options": [
+      "-profile:v",
+      "high"
+    ],
+    "output": "clip.h264",
+    "bytes": 276111,
+    "rc": 0,
+    "seconds": 1.54,
+    "kernel_fault": false,
+    "stream": {
+      "codec_name": "h264",
+      "profile": "High",
+      "width": 1280,
+      "height": 720,
+      "pix_fmt": "yuv420p",
+      "level": 31,
+      "color_range": "tv",
+      "avg_frame_rate": "25/1",
+      "nb_read_frames": "12"
+    },
+    "decoded": 12,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "psnr": [
+      53.15,
+      51.04,
+      50.62
+    ],
+    "exact": false,
+    "comparison_format": "yuv420p",
+    "sps": {
+      "profile_idc": 100,
+      "constraint_set0_flag": 0,
+      "constraint_set1_flag": 0,
+      "constraint_set2_flag": 0,
+      "constraint_set3_flag": 0,
+      "constraint_set4_flag": 0,
+      "constraint_set5_flag": 0,
+      "qpprime_y_zero_transform_bypass_flag": 0
+    }
+  },
+  {
+    "name": "ff-avc-main",
+    "api": "ffmpeg",
+    "codec": "H264",
+    "input": "yuv420p",
+    "options": [
+      "-profile:v",
+      "main"
+    ],
+    "output": "clip.h264",
+    "bytes": 273837,
+    "rc": 0,
+    "seconds": 1.144,
+    "kernel_fault": false,
+    "stream": {
+      "codec_name": "h264",
+      "profile": "Main",
+      "width": 1280,
+      "height": 720,
+      "pix_fmt": "yuv420p",
+      "level": 31,
+      "color_range": "tv",
+      "avg_frame_rate": "25/1",
+      "nb_read_frames": "12"
+    },
+    "decoded": 12,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "psnr": [
+      53.03,
+      50.88,
+      50.45
+    ],
+    "exact": false,
+    "comparison_format": "yuv420p",
+    "sps": {
+      "profile_idc": 77,
+      "constraint_set0_flag": 0,
+      "constraint_set1_flag": 0,
+      "constraint_set2_flag": 0,
+      "constraint_set3_flag": 0,
+      "constraint_set4_flag": 1,
+      "constraint_set5_flag": 1
+    }
+  },
+  {
+    "name": "ff-hevc-main",
+    "api": "ffmpeg",
+    "codec": "H265",
+    "input": "yuv420p",
+    "options": [],
+    "output": "clip.hevc",
+    "bytes": 255249,
+    "rc": 0,
+    "seconds": 1.094,
+    "kernel_fault": false,
+    "stream": {
+      "codec_name": "hevc",
+      "profile": "Main",
+      "width": 1280,
+      "height": 720,
+      "pix_fmt": "yuv420p",
+      "level": 153,
+      "color_range": "tv",
+      "avg_frame_rate": "25/1",
+      "nb_read_frames": "12"
+    },
+    "decoded": 12,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "psnr": [
+      53.28,
+      51.11,
+      50.63
+    ],
+    "exact": false,
+    "comparison_format": "yuv420p"
+  },
+  {
+    "name": "ff-hevc-main-nv12",
+    "api": "ffmpeg",
+    "codec": "H265",
+    "input": "nv12",
+    "options": [],
+    "output": "clip.hevc",
+    "bytes": 255364,
+    "rc": 0,
+    "seconds": 1.068,
+    "kernel_fault": false,
+    "stream": {
+      "codec_name": "hevc",
+      "profile": "Main",
+      "width": 1280,
+      "height": 720,
+      "pix_fmt": "yuv420p",
+      "level": 153,
+      "color_range": "tv",
+      "avg_frame_rate": "25/1",
+      "nb_read_frames": "12"
+    },
+    "decoded": 12,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "psnr": [
+      53.3,
+      51.17,
+      50.65
+    ],
+    "exact": false,
+    "comparison_format": "yuv420p"
+  },
+  {
+    "name": "ff-hevc-main10",
+    "api": "ffmpeg",
+    "codec": "H265",
+    "input": "p010le",
+    "options": [
+      "-pix_fmt",
+      "+p010le"
+    ],
+    "output": "clip.hevc",
+    "bytes": 0,
+    "rc": 234,
+    "seconds": 1.115,
+    "kernel_fault": false
+  },
+  {
+    "name": "ff-p010-auto",
+    "api": "ffmpeg",
+    "codec": "H265",
+    "input": "p010le",
+    "options": [
+      "-y",
+      "-v",
+      "warning",
+      "-f",
+      "rawvideo",
+      "-pixel_format",
+      "p010le",
+      "-video_size",
+      "1280x720",
+      "-framerate",
+      "24",
+      "-i",
+      "/in/p010le.yuv",
+      "-c:v",
+      "hevc_nvmpi",
+      "-b:v",
+      "4000000",
+      "-f",
+      "hevc",
+      "/out/clip.hevc"
+    ],
+    "output": "clip.hevc",
+    "rc": 0,
+    "bytes": 255378,
+    "kernel_fault": false,
+    "stream": {
+      "codec_name": "hevc",
+      "profile": "Main",
+      "width": 1280,
+      "height": 720,
+      "pix_fmt": "yuv420p",
+      "level": 153,
+      "color_range": "tv",
+      "avg_frame_rate": "25/1",
+      "nb_read_frames": "12"
+    },
+    "decoded": 12,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "psnr": [
+      53.27,
+      51.04,
+      50.48
+    ],
+    "exact": false,
+    "comparison_format": "yuv420p"
+  },
+  {
+    "name": "jpeg-buffer",
+    "api": "sdk-jpeg",
+    "codec": "MJPEG",
+    "input": "yuv420p",
+    "options": [
+      "--encode-buffer"
+    ],
+    "output": "clip.mjpg",
+    "bytes": 752998,
+    "rc": 0,
+    "files": 12,
+    "nvjpg_active_ms": 1782,
+    "kernel_fault": false,
+    "stream": {
+      "codec_name": "mjpeg",
+      "profile": "Baseline",
+      "width": 1280,
+      "height": 720,
+      "pix_fmt": "yuvj420p",
+      "level": -99,
+      "color_range": "pc",
+      "avg_frame_rate": "25/1",
+      "nb_read_frames": "12"
+    },
+    "decoded": 12,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "psnr": [
+      29.89,
+      28.47,
+      27.93
+    ],
+    "exact": false,
+    "comparison_format": "yuv420p"
+  },
+  {
+    "name": "jpeg-buffer-full",
+    "api": "sdk-jpeg",
+    "codec": "MJPEG",
+    "input": "yuvj420p",
+    "options": [
+      "--encode-buffer"
+    ],
+    "output": "clip.mjpg",
+    "bytes": 792030,
+    "rc": 0,
+    "files": 12,
+    "nvjpg_active_ms": 1806,
+    "kernel_fault": false,
+    "stream": {
+      "codec_name": "mjpeg",
+      "profile": "Baseline",
+      "width": 1280,
+      "height": 720,
+      "pix_fmt": "yuvj420p",
+      "level": -99,
+      "color_range": "pc",
+      "avg_frame_rate": "25/1",
+      "nb_read_frames": "12"
+    },
+    "decoded": 12,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "psnr": [
+      50.87,
+      47.09,
+      45.89
+    ],
+    "exact": false,
+    "comparison_format": "yuv420p"
+  },
+  {
+    "name": "jpeg-fd-i420",
+    "api": "sdk-jpeg",
+    "codec": "MJPEG",
+    "input": "yuv420p",
+    "options": [
+      "--encode-fd",
+      "-f",
+      "1"
+    ],
+    "output": "clip.mjpg",
+    "bytes": 736289,
+    "rc": 0,
+    "files": 12,
+    "nvjpg_active_ms": 4387,
+    "kernel_fault": false,
+    "stream": {
+      "codec_name": "mjpeg",
+      "profile": "Baseline",
+      "width": 1280,
+      "height": 720,
+      "pix_fmt": "yuvj420p",
+      "level": -99,
+      "color_range": "pc",
+      "avg_frame_rate": "25/1",
+      "nb_read_frames": "12"
+    },
+    "decoded": 12,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "psnr": [
+      29.89,
+      28.39,
+      27.76
+    ],
+    "exact": false,
+    "comparison_format": "yuv420p"
+  },
+  {
+    "name": "jpeg-fd-i420-full",
+    "api": "sdk-jpeg",
+    "codec": "MJPEG",
+    "input": "yuvj420p",
+    "options": [
+      "--encode-fd",
+      "-f",
+      "1"
+    ],
+    "output": "clip.mjpg",
+    "bytes": 774088,
+    "rc": 0,
+    "files": 12,
+    "nvjpg_active_ms": 4578,
+    "kernel_fault": false,
+    "stream": {
+      "codec_name": "mjpeg",
+      "profile": "Baseline",
+      "width": 1280,
+      "height": 720,
+      "pix_fmt": "yuvj420p",
+      "level": -99,
+      "color_range": "pc",
+      "avg_frame_rate": "25/1",
+      "nb_read_frames": "12"
+    },
+    "decoded": 12,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "psnr": [
+      50.87,
+      45.15,
+      42.28
+    ],
+    "exact": false,
+    "comparison_format": "yuv420p"
+  },
+  {
+    "name": "jpeg-fd-nv12",
+    "api": "sdk-jpeg",
+    "codec": "MJPEG",
+    "input": "yuv420p",
+    "options": [
+      "--encode-fd",
+      "-f",
+      "2"
+    ],
+    "output": "clip.mjpg",
+    "bytes": 736289,
+    "rc": 0,
+    "files": 12,
+    "nvjpg_active_ms": 3867,
+    "kernel_fault": false,
+    "stream": {
+      "codec_name": "mjpeg",
+      "profile": "Baseline",
+      "width": 1280,
+      "height": 720,
+      "pix_fmt": "yuvj420p",
+      "level": -99,
+      "color_range": "pc",
+      "avg_frame_rate": "25/1",
+      "nb_read_frames": "12"
+    },
+    "decoded": 12,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "psnr": [
+      29.89,
+      28.39,
+      27.76
+    ],
+    "exact": false,
+    "comparison_format": "yuv420p"
+  },
+  {
+    "name": "jpeg-fd-nv12-full",
+    "api": "sdk-jpeg",
+    "codec": "MJPEG",
+    "input": "yuvj420p",
+    "options": [
+      "--encode-fd",
+      "-f",
+      "2"
+    ],
+    "output": "clip.mjpg",
+    "bytes": 774088,
+    "rc": 0,
+    "files": 12,
+    "nvjpg_active_ms": 4356,
+    "kernel_fault": false,
+    "stream": {
+      "codec_name": "mjpeg",
+      "profile": "Baseline",
+      "width": 1280,
+      "height": 720,
+      "pix_fmt": "yuvj420p",
+      "level": -99,
+      "color_range": "pc",
+      "avg_frame_rate": "25/1",
+      "nb_read_frames": "12"
+    },
+    "decoded": 12,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "psnr": [
+      50.87,
+      45.15,
+      42.28
+    ],
+    "exact": false,
+    "comparison_format": "yuv420p"
+  },
+  {
+    "name": "sdk-avc-444-lossless",
+    "api": "sdk",
+    "codec": "H264",
+    "input": "nv24",
+    "options": [
+      "--sp",
+      "-p",
+      "high444",
+      "--elossless"
+    ],
+    "output": "clip.h264",
+    "bytes": 1833950,
+    "rc": 0,
+    "seconds": 1.176,
+    "kernel_fault": false,
+    "stream": {
+      "codec_name": "h264",
+      "profile": "High 4:4:4 Intra",
+      "width": 1280,
+      "height": 720,
+      "pix_fmt": "yuv444p",
+      "level": 51,
+      "avg_frame_rate": "25/1",
+      "nb_read_frames": "12"
+    },
+    "decoded": 12,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "psnr": [
+      "exact",
+      "exact",
+      "exact"
+    ],
+    "exact": true,
+    "comparison_format": "yuv444p",
+    "sps": {
+      "profile_idc": 244,
+      "constraint_set0_flag": 0,
+      "constraint_set1_flag": 0,
+      "constraint_set2_flag": 0,
+      "constraint_set3_flag": 1,
+      "constraint_set4_flag": 0,
+      "constraint_set5_flag": 0,
+      "qpprime_y_zero_transform_bypass_flag": 1
+    }
+  },
+  {
+    "name": "sdk-avc-baseline",
+    "api": "sdk",
+    "codec": "H264",
+    "input": "yuv420p",
+    "options": [
+      "-p",
+      "baseline"
+    ],
+    "output": "clip.h264",
+    "bytes": 279415,
+    "rc": 0,
+    "seconds": 1.565,
+    "kernel_fault": false,
+    "stream": {
+      "codec_name": "h264",
+      "profile": "Constrained Baseline",
+      "width": 1280,
+      "height": 720,
+      "pix_fmt": "yuv420p",
+      "level": 51,
+      "avg_frame_rate": "25/1",
+      "nb_read_frames": "12"
+    },
+    "decoded": 12,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "psnr": [
+      52.36,
+      50.17,
+      49.66
+    ],
+    "exact": false,
+    "comparison_format": "yuv420p",
+    "sps": {
+      "profile_idc": 66,
+      "constraint_set0_flag": 0,
+      "constraint_set1_flag": 1,
+      "constraint_set2_flag": 0,
+      "constraint_set3_flag": 0,
+      "constraint_set4_flag": 0,
+      "constraint_set5_flag": 0
+    }
+  },
+  {
+    "name": "sdk-avc-constrained-baseline",
+    "api": "sdk",
+    "codec": "H264",
+    "input": "yuv420p",
+    "options": [
+      "-p",
+      "constrained-baseline"
+    ],
+    "output": "clip.h264",
+    "bytes": 279415,
+    "rc": 0,
+    "seconds": 1.477,
+    "kernel_fault": false,
+    "stream": {
+      "codec_name": "h264",
+      "profile": "Constrained Baseline",
+      "width": 1280,
+      "height": 720,
+      "pix_fmt": "yuv420p",
+      "level": 51,
+      "avg_frame_rate": "25/1",
+      "nb_read_frames": "12"
+    },
+    "decoded": 12,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "psnr": [
+      52.36,
+      50.17,
+      49.66
+    ],
+    "exact": false,
+    "comparison_format": "yuv420p",
+    "sps": {
+      "profile_idc": 66,
+      "constraint_set0_flag": 0,
+      "constraint_set1_flag": 1,
+      "constraint_set2_flag": 0,
+      "constraint_set3_flag": 0,
+      "constraint_set4_flag": 0,
+      "constraint_set5_flag": 0
+    }
+  },
+  {
+    "name": "sdk-avc-constrained-high",
+    "api": "sdk",
+    "codec": "H264",
+    "input": "yuv420p",
+    "options": [
+      "-p",
+      "constrained-high"
+    ],
+    "output": "clip.h264",
+    "bytes": 271560,
+    "rc": 0,
+    "seconds": 1.08,
+    "kernel_fault": false,
+    "stream": {
+      "codec_name": "h264",
+      "profile": "High",
+      "width": 1280,
+      "height": 720,
+      "pix_fmt": "yuv420p",
+      "level": 51,
+      "avg_frame_rate": "25/1",
+      "nb_read_frames": "12"
+    },
+    "decoded": 12,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "psnr": [
+      53.03,
+      50.93,
+      50.5
+    ],
+    "exact": false,
+    "comparison_format": "yuv420p",
+    "sps": {
+      "profile_idc": 100,
+      "constraint_set0_flag": 0,
+      "constraint_set1_flag": 0,
+      "constraint_set2_flag": 0,
+      "constraint_set3_flag": 0,
+      "constraint_set4_flag": 1,
+      "constraint_set5_flag": 1,
+      "qpprime_y_zero_transform_bypass_flag": 0
+    }
+  },
+  {
+    "name": "sdk-avc-high",
+    "api": "sdk",
+    "codec": "H264",
+    "input": "yuv420p",
+    "options": [
+      "-p",
+      "high"
+    ],
+    "output": "clip.h264",
+    "bytes": 271560,
+    "rc": 0,
+    "seconds": 1.472,
+    "kernel_fault": false,
+    "stream": {
+      "codec_name": "h264",
+      "profile": "High",
+      "width": 1280,
+      "height": 720,
+      "pix_fmt": "yuv420p",
+      "level": 51,
+      "avg_frame_rate": "25/1",
+      "nb_read_frames": "12"
+    },
+    "decoded": 12,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "psnr": [
+      53.03,
+      50.93,
+      50.5
+    ],
+    "exact": false,
+    "comparison_format": "yuv420p",
+    "sps": {
+      "profile_idc": 100,
+      "constraint_set0_flag": 0,
+      "constraint_set1_flag": 0,
+      "constraint_set2_flag": 0,
+      "constraint_set3_flag": 0,
+      "constraint_set4_flag": 0,
+      "constraint_set5_flag": 0,
+      "qpprime_y_zero_transform_bypass_flag": 0
+    }
+  },
+  {
+    "name": "sdk-avc-main",
+    "api": "sdk",
+    "codec": "H264",
+    "input": "yuv420p",
+    "options": [
+      "-p",
+      "main"
+    ],
+    "output": "clip.h264",
+    "bytes": 273818,
+    "rc": 0,
+    "seconds": 1.063,
+    "kernel_fault": false,
+    "stream": {
+      "codec_name": "h264",
+      "profile": "Main",
+      "width": 1280,
+      "height": 720,
+      "pix_fmt": "yuv420p",
+      "level": 51,
+      "avg_frame_rate": "25/1",
+      "nb_read_frames": "12"
+    },
+    "decoded": 12,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "psnr": [
+      53.03,
+      50.88,
+      50.45
+    ],
+    "exact": false,
+    "comparison_format": "yuv420p",
+    "sps": {
+      "profile_idc": 77,
+      "constraint_set0_flag": 0,
+      "constraint_set1_flag": 0,
+      "constraint_set2_flag": 0,
+      "constraint_set3_flag": 0,
+      "constraint_set4_flag": 1,
+      "constraint_set5_flag": 1
+    }
+  },
+  {
+    "name": "sdk-hevc-444-10",
+    "api": "sdk",
+    "codec": "H265",
+    "input": "p410le",
+    "options": [
+      "--sp",
+      "-p",
+      "main",
+      "-cf",
+      "3",
+      "-bd",
+      "10"
+    ],
+    "output": "clip.hevc",
+    "bytes": 310536,
+    "rc": 0,
+    "seconds": 1.398,
+    "kernel_fault": false,
+    "stream": {
+      "codec_name": "hevc",
+      "profile": "Rext",
+      "width": 1280,
+      "height": 720,
+      "pix_fmt": "yuv444p10le",
+      "level": 93,
+      "color_range": "tv",
+      "avg_frame_rate": "25/1",
+      "nb_read_frames": "12"
+    },
+    "decoded": 12,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "psnr": [
+      49.26,
+      50.05,
+      48.93
+    ],
+    "exact": false,
+    "comparison_format": "yuv444p10le"
+  },
+  {
+    "name": "sdk-hevc-444-8",
+    "api": "sdk",
+    "codec": "H265",
+    "input": "nv24",
+    "options": [
+      "--sp",
+      "-p",
+      "main",
+      "-cf",
+      "3",
+      "-bd",
+      "8"
+    ],
+    "output": "clip.hevc",
+    "bytes": 306080,
+    "rc": 0,
+    "seconds": 1.15,
+    "kernel_fault": false,
+    "stream": {
+      "codec_name": "hevc",
+      "profile": "Rext",
+      "width": 1280,
+      "height": 720,
+      "pix_fmt": "yuv444p",
+      "level": 93,
+      "color_range": "tv",
+      "avg_frame_rate": "25/1",
+      "nb_read_frames": "12"
+    },
+    "decoded": 12,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "psnr": [
+      49.36,
+      50.07,
+      48.93
+    ],
+    "exact": false,
+    "comparison_format": "yuv444p"
+  },
+  {
+    "name": "sdk-hevc-main",
+    "api": "sdk",
+    "codec": "H265",
+    "input": "yuv420p",
+    "options": [
+      "-p",
+      "main"
+    ],
+    "output": "clip.hevc",
+    "bytes": 278900,
+    "rc": 0,
+    "seconds": 1.504,
+    "kernel_fault": false,
+    "stream": {
+      "codec_name": "hevc",
+      "profile": "Main",
+      "width": 1280,
+      "height": 720,
+      "pix_fmt": "yuv420p",
+      "level": 93,
+      "color_range": "tv",
+      "avg_frame_rate": "25/1",
+      "nb_read_frames": "12"
+    },
+    "decoded": 12,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "psnr": [
+      52.03,
+      50.55,
+      49.88
+    ],
+    "exact": false,
+    "comparison_format": "yuv420p"
+  },
+  {
+    "name": "sdk-hevc-main10",
+    "api": "sdk",
+    "codec": "H265",
+    "input": "p010le",
+    "options": [
+      "-p",
+      "main10"
+    ],
+    "output": "clip.hevc",
+    "bytes": 276105,
+    "rc": 0,
+    "seconds": 1.16,
+    "kernel_fault": false,
+    "stream": {
+      "codec_name": "hevc",
+      "profile": "Main 10",
+      "width": 1280,
+      "height": 720,
+      "pix_fmt": "yuv420p10le",
+      "level": 93,
+      "color_range": "tv",
+      "avg_frame_rate": "25/1",
+      "nb_read_frames": "12"
+    },
+    "decoded": 12,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "psnr": [
+      51.72,
+      50.47,
+      49.82
+    ],
+    "exact": false,
+    "comparison_format": "yuv420p10le"
+  },
+  {
+    "name": "sdk-vp9",
+    "api": "sdk",
+    "codec": "VP9",
+    "input": "yuv420p",
+    "options": [],
+    "output": "clip.ivf",
+    "bytes": 220280,
+    "rc": 0,
+    "seconds": 2.319,
+    "kernel_fault": false,
+    "stream": {
+      "codec_name": "vp9",
+      "profile": "Profile 0",
+      "width": 1280,
+      "height": 720,
+      "pix_fmt": "yuv420p",
+      "level": -99,
+      "color_range": "tv",
+      "avg_frame_rate": "0/0",
+      "nb_read_frames": "12"
+    },
+    "decoded": 12,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "psnr": [
+      47.33,
+      45.7,
+      44.57
+    ],
+    "exact": false,
+    "comparison_format": "yuv420p"
+  },
+  {
+    "name": "sdk-vp9-nv12",
+    "api": "sdk",
+    "codec": "VP9",
+    "input": "nv12",
+    "options": [
+      "--sp",
+      "--dbg-level",
+      "3"
+    ],
+    "output": "clip.ivf",
+    "bytes": 220313,
+    "rc": 0,
+    "seconds": 1.572,
+    "kernel_fault": false,
+    "stream": {
+      "codec_name": "vp9",
+      "profile": "Profile 0",
+      "width": 1280,
+      "height": 720,
+      "pix_fmt": "yuv420p",
+      "level": -99,
+      "color_range": "tv",
+      "avg_frame_rate": "0/0",
+      "nb_read_frames": "12"
+    },
+    "decoded": 12,
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "psnr": [
+      47.33,
+      45.69,
+      44.58
+    ],
+    "exact": false,
+    "comparison_format": "yuv420p"
+  }
+]
