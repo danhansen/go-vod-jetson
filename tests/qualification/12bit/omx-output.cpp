@@ -3,6 +3,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <iterator>
@@ -15,7 +16,7 @@ struct Events {
     std::mutex lock;
     std::condition_variable ready;
     unsigned changes=0, returned=0;
-    bool enabled=false, bad_size=false;
+    bool enabled=false, bad_size=false, native=false;
     std::deque<OMX_BUFFERHEADERTYPE*> free_in, free_out;
     unsigned count=0;
     FILE *raw=nullptr;
@@ -42,7 +43,7 @@ static OMX_ERRORTYPE filled(OMX_HANDLETYPE,OMX_PTR priv,OMX_BUFFERHEADERTYPE* b)
     if (b->nOffset>b->nAllocLen || b->nFilledLen>b->nAllocLen-b->nOffset) s.bad_size=true;
     else if (b->nFilledLen) {
         std::fprintf(stderr,"picture %u bytes=%u pts=%lld flags=%#x\n",s.count,b->nFilledLen,(long long)b->nTimeStamp,b->nFlags);
-        if (!s.raw || fwrite(b->pBuffer+b->nOffset,1,b->nFilledLen,s.raw)!=b->nFilledLen) s.bad_size=true;
+        if (!s.native && (!s.raw || fwrite(b->pBuffer+b->nOffset,1,b->nFilledLen,s.raw)!=b->nFilledLen)) s.bad_size=true;
         ++s.count;
     }
     s.free_out.push_back(b);s.ready.notify_all();return OMX_ErrorNone;
@@ -63,7 +64,7 @@ int main(int argc,char**argv){
     auto acquire=(OMX_ERRORTYPE(*)(OMX_HANDLETYPE*,char*,void*,OMX_CALLBACKTYPE*))dlsym(lib,"OMX_GetHandle");
     auto release=(OMX_ERRORTYPE(*)(OMX_HANDLETYPE))dlsym(lib,"OMX_FreeHandle");
     if(!omxinit||!deinit||!acquire||!release)return 1;
-    CHECK(omxinit()); Events s; OMX_CALLBACKTYPE cb={event,empty,filled};OMX_HANDLETYPE h=nullptr;
+    CHECK(omxinit()); Events s; s.native=std::getenv("QUALIFY_OMX_NATIVE")!=nullptr; OMX_CALLBACKTYPE cb={event,empty,filled};OMX_HANDLETYPE h=nullptr;
     char name[]="OMX.Nvidia.h265.decode";CHECK(acquire(&h,name,&s,&cb));auto *c=(OMX_COMPONENTTYPE*)h;
     auto getport=[&](unsigned port,OMX_PARAM_PORTDEFINITIONTYPE &q){
         init(q,port);auto rc=c->GetParameter(h,OMX_IndexParamPortDefinition,&q);
@@ -98,7 +99,18 @@ int main(int argc,char**argv){
     CHECK(getport(1,out));
     std::fprintf(stderr,"settings-change=%d submitted=%u\n",changed,submitted);
     if (!changed || !out.nBufferCountActual || out.nBufferCountActual>64 || !out.nBufferSize || out.nBufferSize>32*1024*1024) return 11;
-    s.raw=fopen("/result/frames.yuv","wb");if(!s.raw)return 12;
+    if (s.native) {
+        // NVIDIA gst-omx uses this SetParameter on the disabled output port.
+        struct NativeBufferMode { OMX_U32 nSize; OMX_VERSIONTYPE nVersion; OMX_U32 nPortIndex; OMX_BOOL bUseNvBuffer; } mode;
+        init(mode,1);mode.bUseNvBuffer=OMX_TRUE;
+        OMX_INDEXTYPE ext;
+        char key[]="OMX.Nvidia.index.config.usenvbuffer";
+        CHECK(c->GetExtensionIndex(h,key,&ext));
+        CHECK(c->SetParameter(h,ext,&mode));
+        CHECK(getport(1,out));
+    } else {
+        s.raw=fopen("/result/frames.yuv","wb");if(!s.raw)return 12;
+    }
     CHECK(c->SendCommand(h,OMX_CommandPortEnable,1,nullptr));
     std::vector<OMX_BUFFERHEADERTYPE*> outputs(out.nBufferCountActual);
     for(auto &b:outputs)CHECK(c->AllocateBuffer(h,&b,1,nullptr,out.nBufferSize));
@@ -130,5 +142,5 @@ int main(int argc,char**argv){
     for(auto b:buffers)CHECK(c->FreeBuffer(h,0,b));
     for(auto b:outputs)CHECK(c->FreeBuffer(h,1,b));
     if(!wait_for(s,[&]{return s.state==OMX_StateLoaded;}))return 9;
-    CHECK(release(h));CHECK(deinit());std::fprintf(stderr,"decoded=%u\n",s.count);return fclose(s.raw) || s.bad_size || s.count!=12;
+    CHECK(release(h));CHECK(deinit());std::fprintf(stderr,"output items=%u native=%d\n",s.count,s.native);return (s.raw && fclose(s.raw)) || s.bad_size || s.count!=12;
 }
