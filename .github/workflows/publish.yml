@@ -12,6 +12,8 @@ permissions:
   actions: read
   contents: read
   packages: write
+concurrency:
+  group: go-vod-jetson-publish
 jobs:
   publish:
     if: github.ref == 'refs/heads/main'
@@ -29,7 +31,7 @@ jobs:
           tag=$(jq -r '.head_branch' <<< "$build")
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-l4t[0-9]+\.[0-9]+\.[0-9]+([.-][a-z0-9.-]+)?$ ]]
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)" = "$(jq -r '.head_sha' <<< "$build")"
-          echo "IMAGE=ghcr.io/$GITHUB_REPOSITORY:${tag#v}" >> "$GITHUB_ENV"
+          echo "VERSION=${tag#v}" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: jetson-oci
@@ -45,4 +47,10 @@ jobs:
           echo "$EXPECTED  candidate.tar" | sha256sum -c -
           sudo apt-get update && sudo apt-get install -y skopeo
           printf '%s' "$GH_TOKEN" | skopeo login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          skopeo copy --preserve-digests oci-archive:candidate.tar "docker://$IMAGE"
+          repository="ghcr.io/$GITHUB_REPOSITORY"
+          skopeo copy --preserve-digests oci-archive:candidate.tar "docker://$repository:$VERSION"
+          # Use the newest published version even if an older release is retried.
+          versions=$(skopeo list-tags "docker://$repository")
+          latest=$(jq -er '.Tags[] | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+-l4t[0-9]+\\.[0-9]+\\.[0-9]+([.-][a-z0-9.-]+)?$"))' <<< "$versions" | sort -V | tail -n 1)
+          test -n "$latest"
+          skopeo copy --preserve-digests "docker://$repository:$latest" "docker://$repository:latest"
