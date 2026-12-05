@@ -78,6 +78,13 @@ func TestJetsonHLS(t *testing.T) {
 			t.Error(err)
 			return
 		}
+		if os.Getenv("VOD_TEST_MP4") != "" {
+			for _, line := range strings.Split(string(data), "\n") {
+				if strings.Contains(line, " -f mp4 pipe:") {
+					t.Logf("MP4 serving command %s", line)
+				}
+			}
+		}
 		if t.Failed() {
 			t.Log(string(data))
 		} else if mode := os.Getenv("VOD_TEST_MODE"); mode != "" {
@@ -132,6 +139,16 @@ func TestJetsonHLS(t *testing.T) {
 			}
 			return out
 		}
+	}
+	// Short qualification clips fit in a single MP4. The caller independently
+	// checks its decoded frames, and the normal mode assertion checks routing.
+	if out := os.Getenv("VOD_TEST_MP4"); out != "" {
+		body := post(quality + ".mp4")
+		if err := os.WriteFile(out, body, 0600); err != nil {
+			t.Fatal(err)
+		}
+		t.Logf("MP4 HTTP 200, %d bytes", len(body))
+		return
 	}
 	if !strings.Contains(string(post("index.m3u8")), quality+".m3u8") {
 		t.Fatal("missing downscaled rendition")
