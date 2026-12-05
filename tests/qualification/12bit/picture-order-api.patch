@@ -1,0 +1,39 @@
+--- picture-identity.cpp
++++ picture-order-api.cpp
+@@ -19,7 +19,7 @@
+     param.frame_pool_size = 12;
+     param.wait_timeout = 150;
+     std::unique_ptr<nvmpictx, decltype(&nvmpi_decoder_close)> ctx(
+-        nvmpi_create_decoder(&param), nvmpi_decoder_close);
++        nvmpi_create_decoder_with_picture_order(&param), nvmpi_decoder_close);
+     if (!ctx)
+         return 3;
+ 
+@@ -35,7 +35,26 @@
+         frame.payload_size[1] = chroma;
+         frame.payload[0] = pixels.data();
+         frame.payload[1] = pixels.data() + luma;
+-        const int status = nvmpi_decoder_get_frame2(ctx.get(), &frame, wait);
++        int32_t poc = -1;
++        uint32_t flags = 0xff;
++        // Exercise the pending-slot retry contract for the first picture.
++        if (!count)
++            frame.payload_size[0] = 1;
++        int status = nvmpi_decoder_get_frame3(ctx.get(), &frame, wait, &poc, &flags);
++        if (!count && status == NVMPI_ERR_FRAME_SIZE) {
++            if (poc != -1 || flags != 0xff)
++                return -110;
++            frame.payload_size[0] = luma;
++            frame.payload_size[1] = chroma;
++            status = nvmpi_decoder_get_frame3(ctx.get(), &frame, false, &poc, &flags);
++        }
++        if (status == 0) {
++            std::fprintf(stderr, "FRAME_ORDER index=%u poc=%d flags=%u\n", count, poc, flags);
++            const uint32_t expected_flags = NVMPI_PICTURE_ORDER_VALID |
++                (count % 12 == 0 ? NVMPI_PICTURE_ORDER_IDR : 0);
++            if (poc != static_cast<int>(count % 12) || flags != expected_flags)
++                return -111;
++        }
+         if (status != 0)
+             return status;
+         if (frame.width != 1280 || frame.height != 720)
