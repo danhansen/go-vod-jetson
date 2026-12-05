@@ -1,0 +1,37 @@
+hevc-420-12-hex
+1796433077.072827032	8	109	return	4	0xc0d05604	VIDIOC_G_FMT	0	0	type=9 fourcc_hex=32314d50 width=1280 height=720 planes=2 plane0(stride=1280,size=921600) plane1(stride=1280,size=460800)
+{"name": "hevc-420-12-hex", "status": 69, "bytes": 0, "kernel_fault": false, "decoder": "hevc_nvmpi"}
+hevc-444-12-hex
+1796433078.590579867	8	106	return	4	0xc0d05604	VIDIOC_G_FMT	0	0	type=9 fourcc_hex=00000000 width=1280 height=720 planes=0
+{"name": "hevc-444-12-hex", "status": 69, "bytes": 0, "kernel_fault": false, "decoder": "hevc_nvmpi"}
+vp9-12-hex
+1796433080.072300344	8	39	return	4	0xc0d05604	VIDIOC_G_FMT	0	0	type=9 fourcc_hex=32314d50 width=1280 height=720 planes=2 plane0(stride=1280,size=921600) plane1(stride=1280,size=460800)
+{"name": "vp9-12-hex", "status": 69, "bytes": 0, "kernel_fault": false, "decoder": "vp9_nvmpi"}
+MV-HEVC view 1
+[hevc_nvmpi @ 0xaaaafe97d490] AUDIT submitted bytes=73157 layer0=1 layer1=1 ret=0
+[hevc_nvmpi @ 0xaaaafe97d490] AUDIT submitted bytes=56257 layer0=1 layer1=1 ret=0
+[hevc_nvmpi @ 0xaaaafe97d490] AUDIT submitted bytes=36222 layer0=1 layer1=1 ret=0
+[hevc_nvmpi @ 0xaaaafe97d490] AUDIT submitted bytes=14827 layer0=1 layer1=1 ret=0
+[hevc_nvmpi @ 0xaaaafe97d490] AUDIT submitted bytes=17168 layer0=1 layer1=1 ret=0
+[hevc_nvmpi @ 0xaaaafe97d490] AUDIT submitted bytes=57994 layer0=1 layer1=1 ret=0
+[hevc_nvmpi @ 0xaaaafe97d490] AUDIT submitted bytes=30901 layer0=1 layer1=1 ret=0
+[hevc_nvmpi @ 0xaaaafe97d490] AUDIT submitted bytes=20928 layer0=1 layer1=1 ret=0
+[hevc_nvmpi @ 0xaaaafe97d490] AUDIT submitted bytes=17038 layer0=1 layer1=1 ret=0
+[hevc_nvmpi @ 0xaaaafe97d490] AUDIT submitted bytes=46827 layer0=1 layer1=1 ret=0
+[hevc_nvmpi @ 0xaaaafe97d490] AUDIT submitted bytes=21799 layer0=1 layer1=1 ret=0
+[hevc_nvmpi @ 0xaaaafe97d490] AUDIT submitted bytes=15579 layer0=1 layer1=1 ret=0
+1796433359.968781394	8	141	return	4	0xc0585611	VIDIOC_DQBUF	0	0	type=9 index=0 flags=0 bytes=123
+1796433359.973391401	8	143	return	4	0xc0585611	VIDIOC_DQBUF	0	0	type=9 index=3 flags=0 bytes=123
+1796433359.976585861	8	145	return	4	0xc0585611	VIDIOC_DQBUF	0	0	type=9 index=2 flags=0 bytes=123
+1796433359.978662060	8	147	return	4	0xc0585611	VIDIOC_DQBUF	0	0	type=9 index=4 flags=0 bytes=123
+1796433359.981483489	8	149	return	4	0xc0585611	VIDIOC_DQBUF	0	0	type=9 index=1 flags=0 bytes=123
+1796433359.983600264	8	151	return	4	0xc0585611	VIDIOC_DQBUF	0	0	type=9 index=7 flags=0 bytes=123
+1796433359.986420925	8	153	return	4	0xc0585611	VIDIOC_DQBUF	0	0	type=9 index=6 flags=0 bytes=123
+1796433359.999015018	8	155	return	4	0xc0585611	VIDIOC_DQBUF	0	0	type=9 index=8 flags=0 bytes=123
+1796433360.015084920	8	157	return	4	0xc0585611	VIDIOC_DQBUF	0	0	type=9 index=5 flags=0 bytes=123
+1796433360.022023738	8	159	return	4	0xc0585611	VIDIOC_DQBUF	0	0	type=9 index=11 flags=0 bytes=123
+1796433360.030908193	8	161	return	4	0xc0585611	VIDIOC_DQBUF	0	0	type=9 index=10 flags=0 bytes=123
+1796433360.038388142	8	163	return	4	0xc0585611	VIDIOC_DQBUF	0	0	type=9 index=9 flags=0 bytes=123
+Traced raw MV-HEVC output byte-identical to previously classified left-eye output.
+Vertical JPEG, transposed without re-encoding
+{"name": "jpeg-vtranspose", "status": 0, "bytes": 16588800, "kernel_fault": false, "decoder": "mjpeg_nvmpi"}
