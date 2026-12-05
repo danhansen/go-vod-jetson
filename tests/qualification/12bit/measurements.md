@@ -7,3 +7,9 @@ The appsink probe uses NvBufSurface2Raw on the decoder-owned surface before conv
 The qualification GStreamer image uses matching nvidia-l4t-gstreamer, the Ubuntu GStreamer tools and kmod. The plugin tests for a loaded nvgpu module using lsmod. Its helper libraries must be on LD_LIBRARY_PATH (/usr/lib/aarch64-linux-gnu/nvidia and /opt/jetson/lib). The pipeline uses filesrc, matroskademux, h265parse or vp9parse, nvv4l2decoder, and the appsink in read.c. Use verify.py with the original Matroska fixture and raw output on a host with software decoding available.
 
 This result covers 4:2:0. It does not qualify 12-bit 4:4:4, other dimensions, HDR tone mapping, or color matrices.
+
+## HEVC 12-bit 4:4:4 delivery
+
+The same GStreamer decoder rejected this stream while acquiring the capture format, before preroll, reporting an unsupported four-character code. An independent MMAPI trace recorded numeric format zero and zero capture planes. Neither decoder has a valid hardware surface to export on this BSP.
+
+With the unmodified 12-frame Matroska input served over an isolated HTTP origin, the candidate Go-VOD media endpoint automatically selected software HEVC decode and Jetson hardware H.264 encode. The request for 480p.mp4 returned HTTP 200 and 192,247 bytes. An independent software decoder read all 12 H.264 Main frames at 854×480, yuv420p. This verifies delivery through the normal fallback without a hardware-format override.
