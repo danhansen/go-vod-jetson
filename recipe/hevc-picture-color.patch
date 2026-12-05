@@ -1,0 +1,460 @@
+--- a/libavcodec/hevc/parser.c
++++ b/libavcodec/hevc/parser.c
+@@ -33,6 +33,8 @@
+ #include "ps.h"
+ #include "sei.h"
+ 
++#include "parser_picture_color.h"
++
+ #define START_CODE 0x000001 ///< start_code_prefix_one_3bytes
+ 
+ #define IS_IRAP_NAL(nal) (nal->type >= 16 && nal->type <= 23)
+@@ -51,6 +53,9 @@
+ 
+     int poc;
+     int pocTid0;
++    FFHEVCPictureColor color;
++    int strict_color;
++    int color_status;
+ } HEVCParserContext;
+ 
+ static int hevc_parse_slice_header(AVCodecParserContext *s, H2645NAL *nal,
+@@ -64,6 +69,7 @@
+     const HEVCSPS *sps;
+     const HEVCWindow *ow;
+     int i, num = 0, den = 0;
++    int picture_output = 1;
+ 
+     unsigned int pps_id, first_slice_in_pic_flag, dependent_slice_segment_flag;
+     enum HEVCSliceType slice_type;
+@@ -145,7 +151,7 @@
+                                                 AV_PICTURE_TYPE_I;
+ 
+     if (pps->output_flag_present_flag)
+-        skip_bits1(gb); // pic_output_flag
++        picture_output = get_bits1(gb);
+ 
+     if (sps->separate_colour_plane)
+         skip_bits(gb, 2);   // colour_plane_id
+@@ -167,6 +173,19 @@
+         nal->type != HEVC_NAL_RASL_R)
+         ctx->pocTid0 = ctx->poc;
+ 
++    ctx->color = (FFHEVCPictureColor) {
++        .range = sps->vui.common.video_signal_type_present_flag &&
++                 sps->vui.common.video_full_range_flag ? AVCOL_RANGE_JPEG : AVCOL_RANGE_MPEG,
++        .primaries = sps->vui.common.colour_description_present_flag ?
++                     sps->vui.common.colour_primaries : AVCOL_PRI_UNSPECIFIED,
++        .trc = sps->vui.common.colour_description_present_flag ?
++               sps->vui.common.transfer_characteristics : AVCOL_TRC_UNSPECIFIED,
++        .matrix = sps->vui.common.colour_description_present_flag ?
++                  sps->vui.common.matrix_coeffs : AVCOL_SPC_UNSPECIFIED,
++        .poc = ctx->poc,
++        .idr = IS_IDR_NAL(nal),
++        .output = picture_output,
++    };
+     return 1; /* no need to evaluate the rest */
+ }
+ 
+@@ -199,6 +218,22 @@
+     if (ret < 0)
+         return ret;
+ 
++    if (ctx->strict_color) {
++        int first = 0, slices = 0;
++        for (i = 0; i < ctx->pkt.nb_nals; i++) {
++            H2645NAL *nal = &ctx->pkt.nals[i];
++            if (nal->nuh_layer_id || nal->type >= 32)
++                continue;
++            if (nal->type >= HEVC_NAL_BLA_W_LP && nal->type <= HEVC_NAL_BLA_N_LP)
++                return AVERROR_INVALIDDATA; /* Cannot delimit a BLA epoch via MMAPI. */
++            if (get_bits_left(&nal->gb) < 1)
++                return AVERROR_INVALIDDATA;
++            slices++;
++            first += show_bits1(&nal->gb);
++        }
++        if (slices && first != 1)
++            return AVERROR_INVALIDDATA;
++    }
+     for (i = 0; i < ctx->pkt.nb_nals; i++) {
+         H2645NAL *nal = &ctx->pkt.nals[i];
+         GetBitContext *gb = &nal->gb;
+@@ -208,13 +243,19 @@
+ 
+         switch (nal->type) {
+         case HEVC_NAL_VPS:
+-            ff_hevc_decode_nal_vps(gb, avctx, ps);
++            ret = ff_hevc_decode_nal_vps(gb, avctx, ps);
++            if (ctx->strict_color && ret < 0)
++                return ret;
+             break;
+         case HEVC_NAL_SPS:
+-            ff_hevc_decode_nal_sps(gb, avctx, ps, nal->nuh_layer_id, 1);
++            ret = ff_hevc_decode_nal_sps(gb, avctx, ps, nal->nuh_layer_id, 1);
++            if (ctx->strict_color && ret < 0)
++                return ret;
+             break;
+         case HEVC_NAL_PPS:
+-            ff_hevc_decode_nal_pps(gb, avctx, ps);
++            ret = ff_hevc_decode_nal_pps(gb, avctx, ps);
++            if (ctx->strict_color && ret < 0)
++                return ret;
+             break;
+         case HEVC_NAL_SEI_PREFIX:
+         case HEVC_NAL_SEI_SUFFIX:
+@@ -247,6 +288,8 @@
+             break;
+         }
+     }
++    if (ctx->strict_color)
++        return 0;
+     /* didn't find a picture! */
+     av_log(avctx, AV_LOG_ERROR, "missing picture in access unit with size %d\n", buf_size);
+     return -1;
+@@ -335,12 +378,31 @@
+ 
+     is_dummy_buf &= (dummy_buf == buf);
+ 
++    ctx->color_status = 0;
++    if (ctx->strict_color)
++        ctx->is_avc = 0; /* The adapter receives HEVC after its Annex B BSF. */
+     if (!is_dummy_buf)
+-        parse_nal_units(s, buf, buf_size, avctx);
++        ctx->color_status = parse_nal_units(s, buf, buf_size, avctx);
+ 
+     *poutbuf      = buf;
+     *poutbuf_size = buf_size;
+     return next;
++}
++
++void ff_hevc_parser_enable_picture_color(AVCodecParserContext *parser)
++{
++    HEVCParserContext *ctx = parser->priv_data;
++    ctx->strict_color = 1;
++    parser->flags |= PARSER_FLAG_COMPLETE_FRAMES;
++}
++
++int ff_hevc_parser_picture_color(AVCodecParserContext *parser, FFHEVCPictureColor *color)
++{
++    const HEVCParserContext *ctx = parser->priv_data;
++    if (ctx->color_status <= 0)
++        return ctx->color_status < 0 ? ctx->color_status : AVERROR(EAGAIN);
++    *color = ctx->color;
++    return 0;
+ }
+ 
+ static void hevc_parser_close(AVCodecParserContext *s)
+--- /dev/null
++++ b/libavcodec/hevc/parser_picture_color.h
+@@ -0,0 +1,23 @@
++#ifndef AVCODEC_HEVC_PARSER_PICTURE_COLOR_H
++#define AVCODEC_HEVC_PARSER_PICTURE_COLOR_H
++
++#include "libavcodec/avcodec.h"
++
++typedef struct FFHEVCPictureColor {
++    enum AVColorRange range;
++    enum AVColorPrimaries primaries;
++    enum AVColorTransferCharacteristic trc;
++    enum AVColorSpace matrix;
++    int poc;
++    int idr;
++    int output;
++} FFHEVCPictureColor;
++
++/* Enable strict, complete Annex B access-unit handling on a dedicated parser. */
++void ff_hevc_parser_enable_picture_color(AVCodecParserContext *parser);
++
++/* Returns 0 for a picture, EAGAIN for non-picture, or a parsing error. */
++int ff_hevc_parser_picture_color(AVCodecParserContext *parser,
++                                 FFHEVCPictureColor *color);
++
++#endif
+--- a/libavcodec/nvmpi_dec.c
++++ b/libavcodec/nvmpi_dec.c
+@@ -50,6 +50,10 @@
+ #include "nvmpi_dec_fd2.h"
+ #include "nvmpi_dec_sw.h"
+ #include "nvmpi_dec_drain.h"
++#include "config_components.h"
++#if CONFIG_HEVC_PARSER
++#include "nvmpi_hevc_color.h"
++#endif
+ 
+ /*
+  * libavcodec 63 (FFmpeg 9.0+): pix_fmts moved from the public AVCodec (.p)
+@@ -122,6 +126,10 @@
+ 	 * one popped per output frame (see nvmpi_receive_frame). Fixed ring,
+ 	 * oldest entry overwritten when full (frames libnvmpi dropped). */
+ 	int64_t dts_fifo[NVMPI_DTS_FIFO];
++#if CONFIG_HEVC_PARSER
++	NVMPIHEVCColor *hevc_color;
++	int (*get_order)(nvmpictx *, nvFrame *, bool, int32_t *, uint32_t *);
++#endif
+ 	unsigned dts_rd, dts_wr; //free-running indices; count = dts_wr - dts_rd
+ 	char *resize_expr;     //"-resize WxH" option (hw downscale in libnvmpi)
+ 	int frame_pool_size;   //"-frame_pool_size N" option
+@@ -431,7 +439,24 @@
+ 		nvmpi_context->bufFrame = NULL;
+ 	}
+ 
+-	nvmpi_context->ctx=nvmpi_create_decoder(&param);
++#if CONFIG_HEVC_PARSER
++	if (avctx->codec_id == AV_CODEC_ID_HEVC && avctx->pix_fmt == AV_PIX_FMT_P012LE) {
++		nvmpictx *(*create_order)(nvDecParam *) =
++		    dlsym(nvmpi_lib_handle, "nvmpi_create_decoder_with_picture_order");
++		nvmpi_context->get_order = dlsym(nvmpi_lib_handle, "nvmpi_decoder_get_frame3");
++		if (create_order && nvmpi_context->get_order)
++			nvmpi_context->ctx = create_order(&param);
++		if (nvmpi_context->ctx) {
++			int ret = nvmpi_hevc_color_init(avctx, &nvmpi_context->hevc_color);
++			if (ret < 0)
++				return ret;
++		} else {
++			nvmpi_context->get_order = NULL;
++		}
++	}
++#endif
++	if (!nvmpi_context->ctx)
++		nvmpi_context->ctx = nvmpi_create_decoder(&param);
+ 
+ 	if(!nvmpi_context->ctx)
+ 	{
+@@ -488,6 +513,9 @@
+ 	nvmpiDecodeContext *nvmpi_context = avctx->priv_data;
+ 	/* Single release point of the packet holder (NULL-safe). */
+ 	av_packet_free(&nvmpi_context->pkt);
++#if CONFIG_HEVC_PARSER
++	nvmpi_hevc_color_free(&nvmpi_context->hevc_color);
++#endif
+ 	if(nvmpi_context->bufFrame)
+ 	{
+ 		av_frame_free(&(nvmpi_context->bufFrame));
+@@ -547,7 +575,19 @@
+ 	//libnvmpi copies the decoded frame into bufFrame's planes, bounded by
+ 	//their capacity; a bigger frame after a resolution change resizes
+ 	//avctx + bufFrame and is fetched again (jetson-ffmpeg#137).
+-	res = nvmpi_dec_sw_get_frame(avctx, nvmpi_context->ctx, bufFrame, wait, &pts);
++#if CONFIG_HEVC_PARSER
++	int32_t poc;
++	uint32_t flags;
++	res = nvmpi_dec_sw_get_frame(avctx, nvmpi_context->ctx, bufFrame, wait, &pts,
++	                           nvmpi_context->get_order, &poc, &flags);
++	if (res == 0 && nvmpi_context->hevc_color &&
++	    nvmpi_hevc_color_output(nvmpi_context->hevc_color, bufFrame, poc, flags) < 0) {
++		av_log(avctx, AV_LOG_ERROR, "Cannot associate HEVC picture color with decoder output.\n");
++		return AVERROR(EIO);
++	}
++#else
++	res = nvmpi_dec_sw_get_frame(avctx, nvmpi_context->ctx, bufFrame, wait, &pts, NULL, NULL, NULL);
++#endif
+ 	if (res != 0)
+ 		return res;   //1: no frame ready; <0: error
+ 
+@@ -606,16 +646,22 @@
+ 		av_packet_unref(pkt);
+ 		return res;
+ 	}
+-	/* Queue this packet's dts as the pkt_dts hint of a later output frame
+-	 * (nvmpi_receive_frame). Ring full: drop the oldest hint, so indexing
+-	 * stays inside dts_fifo whatever the input. */
+-	if (nvmpi_context->dts_wr - nvmpi_context->dts_rd >= NVMPI_DTS_FIFO)
+-		nvmpi_context->dts_rd++;
+-	nvmpi_context->dts_fifo[nvmpi_context->dts_wr++ % NVMPI_DTS_FIFO] = pkt->dts;
+-
+-	res=nvmpi_decoder_put_packet(nvmpi_context->ctx,&packet);
++	res = nvmpi_decoder_put_packet(nvmpi_context->ctx, &packet);
+ 	av_free(owned);
+-	av_packet_unref(pkt);   //single release point of the pending packet
++	if (res == 0) {
++#if CONFIG_HEVC_PARSER
++		if (nvmpi_context->hevc_color &&
++		    nvmpi_hevc_color_input(nvmpi_context->hevc_color, pkt) < 0) {
++			av_log(avctx, AV_LOG_ERROR, "Unable to parse the submitted HEVC picture metadata.\n");
++			av_packet_unref(pkt);
++			return AVERROR(EIO);
++		}
++#endif
++		if (nvmpi_context->dts_wr - nvmpi_context->dts_rd >= NVMPI_DTS_FIFO)
++			nvmpi_context->dts_rd++;
++		nvmpi_context->dts_fifo[nvmpi_context->dts_wr++ % NVMPI_DTS_FIFO] = pkt->dts;
++	}
++	av_packet_unref(pkt);
+ 	if(res < 0)
+ 	{
+ 		//-3 = packet exceeds chunk_size: invalid input data, the packet
+@@ -784,6 +830,15 @@
+ 	 * empty between receive_frame calls; unref is a defensive no-op. */
+ 	nvmpi_context->draining = 0;
+ 	nvmpi_context->dts_rd = nvmpi_context->dts_wr = 0;   //drop stale hints
++#if CONFIG_HEVC_PARSER
++	if (nvmpi_context->get_order) {
++		nvmpi_hevc_color_free(&nvmpi_context->hevc_color);
++		if (nvmpi_hevc_color_init(avctx, &nvmpi_context->hevc_color) < 0) {
++			nvmpi_context->flush_error_pending = 1;
++			return;
++		}
++	}
++#endif
+ 	av_packet_unref(nvmpi_context->pkt);
+ 
+ 	if(avctx->extradata && avctx->extradata_size >= 4 &&
+--- a/libavcodec/nvmpi_dec_sw.h
++++ b/libavcodec/nvmpi_dec_sw.h
+@@ -187,7 +187,9 @@
+  * pending frame is returned first, so no frame is lost. */
+ static inline int nvmpi_dec_sw_get_frame(AVCodecContext *avctx, nvmpictx *ctx,
+                                          AVFrame *bufFrame, int wait,
+-                                         int64_t *pts)
++                                         int64_t *pts,
++                                         int (*get_order)(nvmpictx *, nvFrame *, bool, int32_t *, uint32_t *),
++                                         int32_t *poc, uint32_t *flags)
+ {
+     int attempt, res;
+ 
+@@ -197,7 +199,8 @@
+         res = nvmpi_dec_sw_bind(avctx, bufFrame, &nf);
+         if (res < 0)
+             return res;
+-        res = nvmpi_decoder_get_frame2(ctx, &nf, wait);
++        res = get_order ? get_order(ctx, &nf, wait, poc, flags)
++                        : nvmpi_decoder_get_frame2(ctx, &nf, wait);
+         if (res == 0) {
+             /* The frame fit; it may be smaller than bufFrame (shrink): the
+              * output frame and avctx carry the decoded size. */
+--- /dev/null
++++ b/libavcodec/nvmpi_hevc_color.h
+@@ -0,0 +1,133 @@
++#ifndef AVCODEC_NVMPI_HEVC_COLOR_H
++#define AVCODEC_NVMPI_HEVC_COLOR_H
++
++#include "libavutil/error.h"
++#include "libavutil/mem.h"
++#include "hevc/parser_picture_color.h"
++
++#define NVMPI_HEVC_COLOR_LIMIT 128
++#define NVMPI_HEVC_POC_VALID 1
++#define NVMPI_HEVC_POC_IDR 2
++
++typedef struct NVMPIPendingColor {
++    FFHEVCPictureColor color;
++    unsigned epoch;
++} NVMPIPendingColor;
++
++typedef struct NVMPIHEVCColor {
++    AVCodecParserContext *parser;
++    AVCodecContext *parser_ctx;
++    NVMPIPendingColor pending[NVMPI_HEVC_COLOR_LIMIT];
++    unsigned count;
++    unsigned input_epoch;
++    unsigned output_epoch;
++    int output_started;
++} NVMPIHEVCColor;
++
++static void nvmpi_hevc_color_free(NVMPIHEVCColor **state)
++{
++    NVMPIHEVCColor *s = *state;
++    if (!s)
++        return;
++    av_parser_close(s->parser);
++    avcodec_free_context(&s->parser_ctx);
++    av_freep(state);
++}
++
++static int nvmpi_hevc_color_init(AVCodecContext *avctx, NVMPIHEVCColor **state)
++{
++    NVMPIHEVCColor *s = av_mallocz(sizeof(*s));
++    if (!s)
++        return AVERROR(ENOMEM);
++    *state = s;
++    s->parser = av_parser_init(AV_CODEC_ID_HEVC);
++    s->parser_ctx = avcodec_alloc_context3(NULL);
++    if (!s->parser || !s->parser_ctx)
++        goto fail;
++    s->parser_ctx->codec_id = AV_CODEC_ID_HEVC;
++    s->parser_ctx->log_level_offset = AV_LOG_ERROR;
++    ff_hevc_parser_enable_picture_color(s->parser);
++    if (avctx->extradata_size) {
++        s->parser_ctx->extradata = av_mallocz(avctx->extradata_size + (size_t)AV_INPUT_BUFFER_PADDING_SIZE);
++        if (!s->parser_ctx->extradata)
++            goto fail;
++        memcpy(s->parser_ctx->extradata, avctx->extradata, avctx->extradata_size);
++        s->parser_ctx->extradata_size = avctx->extradata_size;
++    }
++    return 0;
++fail:
++    nvmpi_hevc_color_free(state);
++    return AVERROR(ENOMEM);
++}
++
++static int nvmpi_hevc_color_input(NVMPIHEVCColor *s, const AVPacket *packet)
++{
++    FFHEVCPictureColor color;
++    uint8_t *out;
++    int out_size;
++    int ret = av_parser_parse2(s->parser, s->parser_ctx, &out, &out_size,
++                               packet->data, packet->size, packet->pts, packet->dts, packet->pos);
++    if (ret < 0)
++        return ret;
++    ret = ff_hevc_parser_picture_color(s->parser, &color);
++    if (ret == AVERROR(EAGAIN))
++        return 0; /* Valid parameter sets or other non-picture access units. */
++    if (ret < 0)
++        return ret;
++    if (color.idr) {
++        if (!color.output)
++            return AVERROR_INVALIDDATA;
++        s->input_epoch++;
++    }
++    if (!color.output)
++        return 0;
++    if (s->count == NVMPI_HEVC_COLOR_LIMIT)
++        return AVERROR(EIO);
++    s->pending[s->count++] = (NVMPIPendingColor){ color, s->input_epoch };
++    return 0;
++}
++
++static int nvmpi_hevc_color_output(NVMPIHEVCColor *s, AVFrame *frame,
++                                    int32_t poc, uint32_t flags)
++{
++    unsigned i;
++    if (!(flags & NVMPI_HEVC_POC_VALID))
++        return AVERROR(EIO);
++    if (!s->output_started) {
++        if (!s->count)
++            return AVERROR(EIO);
++        s->output_epoch = s->pending[0].epoch;
++        s->output_started = 1;
++    } else if (flags & NVMPI_HEVC_POC_IDR) {
++        s->output_epoch++;
++    }
++    /* A new output IDR ends the previous output epoch. Older non-displayed
++     * pictures can no longer be returned after that boundary. */
++    for (i = 0; i < s->count && s->pending[i].epoch < s->output_epoch; i++) {}
++    if (i) {
++        s->count -= i;
++        memmove(s->pending, s->pending + i, s->count * sizeof(*s->pending));
++    }
++    unsigned match = s->count;
++    for (i = 0; i < s->count && s->pending[i].epoch == s->output_epoch; i++) {
++        if (s->pending[i].color.poc != poc ||
++            s->pending[i].color.idr != !!(flags & NVMPI_HEVC_POC_IDR))
++            continue;
++        if (match != s->count)
++            return AVERROR(EIO);
++        match = i;
++    }
++    if (match == s->count)
++        return AVERROR(EIO);
++    const FFHEVCPictureColor *color = &s->pending[match].color;
++    frame->color_range = color->range;
++    frame->color_primaries = color->primaries;
++    frame->color_trc = color->trc;
++    frame->colorspace = color->matrix;
++    s->count--;
++    memmove(s->pending + match, s->pending + match + 1,
++            (s->count - match) * sizeof(*s->pending));
++    return 0;
++}
++
++#endif
