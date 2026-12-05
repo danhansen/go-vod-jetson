@@ -1,0 +1,11 @@
+# Vertical JPEG qualification on Xavier NX
+
+The survey used baseline JFIFs with Y sampling 1×2 and both chroma components 1×1. The JPEG still engine returned full-range YUYV in a surface labelled limited range. Direct SDK readback before VIC had luma MAE 0.017 against the reference. Letting VIC expand that surface to full range again increased luma MAE to 5.58. The range-corrected output had MAE 0.017, 0.286 and 0.282 on the paired software reference. For prior 4:2:0, horizontal 4:2:2, grayscale, and 4:4:4 sources the original fast path is retained.
+
+The independent hardware tests captured raw CPU output and borrowed NV12/I420 frames. The first borrow retained identical pixels across subsequent sampling and resolution changes, decoder close, and final release. Full-frame output was checked independently of the frame count because reusing the NVIDIA still-mode decoder yielded the same first picture repeatedly.
+
+The abbreviated-stream tests used optimized Huffman and custom quantization tables, toggled between two quality settings, and omitted one or both table classes. In all 31 emitted frames from the independently reviewed test, samples matched the complete-image hardware reference exactly. Alternating hardware engines preserved the prior tables. After rejecting an unsupported input, another abbreviated packet also matched its earlier full reference.
+
+The driver also rejected certain baseline vertical JPEG widths and an alternate 2×2 / 2×1 / 2×1 sampling representation. On the same 257×193 image, lossless JPEG canvas extension to widths 258 and 264 was still rejected. Widths 272, 288 and 320 decoded. Do not infer a general minimum resolution from this observation. Software JPEG decoding is available for these inputs. The still-engine path supports single interleaved scans. Unsupported multi-scan input is rejected before invoking the vendor decoder.
+
+generate.py produces paired test data and software references using cjpeg and FFmpeg. qualify.cpp checks both output-plane formats, timestamp, plane layout and borrowed-frame lifetime on the real device. table-review/custom.py creates the optimized-table variants and compatibility/sequence.cpp submits named packets in a specified order. See the corresponding hardware survey for the original 1280×720 inputs.
