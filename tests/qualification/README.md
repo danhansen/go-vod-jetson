@@ -26,3 +26,19 @@ The pinned ARM64 image built on bunnybox was loaded by image ID on the Xavier NX
 To repeat the image checks, build the smoke client from this checkout with `CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go test -c recipe/smoke_test.go -o image-smoke`. Place the validated single-track multiview MP4 from stereo/wrap-hevc.py alongside the elementary inputs as mv-hevc-valid.mp4. Run `python3 tests/qualification/verify_image.py IMAGE INPUTS OUTPUT ./image-smoke` on the Xavier with Python 3.11 or later and a private disk-backed output directory.
 
 The installed FFmpeg matched the full native HEVC and VP9 12-bit frame hashes and the JPEG horizontal/vertical reference hashes. MVC base and native MV-HEVC right matched their independent references, including MV-HEVC hardware base and software left/right in MP4. Explicit unsupported secondary hardware selection returned an error with an empty output. The packaged Main10 encoder produced 12 MP4 frames, 877 distinct luma levels and 1,800 exact sample centers. Go-VOD served all three 12-bit inputs over HTTP. Both 4:2:0 cases selected hardware decode/encode with P012 decoder output. The 4:4:4 case selected software decode and hardware encode. The harness checked the actual serving command and independently decoded all 12 H.264 frames at 854×480 for each response. Both regular SDR and HDR HLS seek smoke tests also passed.
+
+## Final codec disposition on this Xavier stack
+
+The final recipe image is 212f01d94c29376213002d8cddc7918d45301cb1acc6d356fc60b0b5a7a9033b. It passed the codec and HTTP matrix, the twelve-picture MP4 and Matroska seeks, the four tagged P012 routes, and SDR, HDR, and dynamic-range HLS seeks on Xavier. VP9 10-bit P010 output was checked again against the independently verified software oracle (SHA-256 961f694c4a534f7895c6c0fe0ff029a2523eee4df762455cfd2ed3c7ec9d36ed after unpacking to planar samples).
+
+| Original failure | Verified disposition |
+| --- | --- |
+| HEVC Main10 encode in FFmpeg | Fixed. The final image preserves the precision plate's 877 distinct luma levels. |
+| VP9 10-bit and HEVC/VP9 12-bit 4:2:0 decode | Fixed. Native samples match software. Packaged Go-VOD playback exercises 12-bit decode at native depth. |
+| JPEG/MJPEG pixel range and vertical sampling | Fixed for the qualified hardware inputs. Unsupported odd width and alternate sampling fall back to software decode. All three tested Go-VOD routes delivered correct pictures after limited-range normalization. |
+| MVC and MV-HEVC view handling | Hardware delivers the verified base view. The hardware interface supplies no usable right-view selection, and unsupported requests fail explicitly. Native software HEVC supplies both MV-HEVC views. The JM reference independently decoded both AVC MVC views. |
+| HEVC 12-bit 4:4:4 decode | No usable hardware path in the available NVIDIA stack. V4L2 capture lacks the layout mapping across the three vendor libraries inspected, and OpenMAX failed to deliver valid native-depth pictures. A standalone decoder implementation would require a verified Xavier firmware output contract. Go-VOD’s verified software-decode/hardware-encode route supplies playback. |
+| In-band HEVC P012 range and inaccurate Matroska seek | Fixed on the CPU-frame output path with driver POC and SPS-derived metadata. The pictured-order regression covers repeated IDRs and reordered B pictures. FD consumers still depend on metadata from NVIDIA's capture event, which can omit color-only transitions. |
+| Go-VOD P012 depth preflight | Fixed. Downstream automatic conversion can no longer masquerade as loss of native decoder bit depth. |
+
+These dispositions judge the available software and driver interfaces for the tested formats. They make no determination about unexposed silicon or untested historical DivX and VC-1 fixtures. The final build was verified on the board as a qualification image.
