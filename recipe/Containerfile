@@ -13,6 +13,10 @@ RUN ./configure --disable-autodetect --disable-doc --disable-debug --disable-eve
   --enable-bsf=h264_mp4toannexb,hevc_mp4toannexb,aac_adtstoasc,extract_extradata --enable-filter=showinfo,scale,format,transpose,setsar,fps,aresample,aformat,pad,select,tile,thumbnail,split,setpts,crop,zscale,tonemap \
   && make -j2 ffmpeg ffprobe && install -D ffmpeg /out/jetson-ffmpeg && install -D ffprobe /out/jetson-ffprobe
 
+COPY recipe/hevc-picture-pts.patch /build/
+RUN patch -p1 < ../hevc-picture-pts.patch && make -j2 ffmpeg ffprobe \
+    && install -D ffmpeg /out/jetson-ffmpeg && install -D ffprobe /out/jetson-ffprobe
+
 FROM ${BASE} AS media
 RUN apt-get update && apt-get install -y --no-install-recommends python3 binutils zstd cmake g++ make libdrm-dev libjpeg-dev && rm -rf /var/lib/apt/lists/*
 WORKDIR /build

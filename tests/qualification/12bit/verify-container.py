@@ -32,6 +32,7 @@ def ranges(image, name, decoder, seek, label="candidate"):
     text = log.read_text()
     return re.findall(r"color_range:(\S+)", text), re.findall(r"checksum:([0-9A-F]+)", text)
 for name in ("transition.mp4","transition.mkv"):
+    full_checksums = None
     for seek in (False,True):
         expected = ["pc"]*12 if seek else ["tv"]*12+["pc"]*12
         software, _ = ranges(args.image,name,"hevc",seek)
@@ -44,4 +45,8 @@ for name in ("transition.mp4","transition.mkv"):
             print(name,"seek",len(hardware),"correctly tagged, same pictures as legacy (software has 12)",flush=True)
         else:
             assert hardware == expected,(name,seek,hardware)
+            if seek:
+                assert checksums == full_checksums[-12:], (name, checksums, full_checksums)
+            else:
+                full_checksums = checksums
             print(name,"seek" if seek else "full",len(hardware),"correctly tagged frames",flush=True)

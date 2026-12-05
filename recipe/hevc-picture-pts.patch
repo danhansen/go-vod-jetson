@@ -1,0 +1,59 @@
+--- a/libavcodec/nvmpi_dec.c
++++ b/libavcodec/nvmpi_dec.c
+@@ -581,7 +581,7 @@
+ 	res = nvmpi_dec_sw_get_frame(avctx, nvmpi_context->ctx, bufFrame, wait, &pts,
+ 	                           nvmpi_context->get_order, &poc, &flags);
+ 	if (res == 0 && nvmpi_context->hevc_color &&
+-	    nvmpi_hevc_color_output(nvmpi_context->hevc_color, bufFrame, poc, flags) < 0) {
++	    nvmpi_hevc_color_output(nvmpi_context->hevc_color, bufFrame, poc, flags, &pts) < 0) {
+ 		av_log(avctx, AV_LOG_ERROR, "Cannot associate HEVC picture color with decoder output.\n");
+ 		return AVERROR(EIO);
+ 	}
+@@ -800,7 +800,11 @@
+ 	if (ret == 0) {
+ 		//Packet had no pts (raw elementary stream): report none, so the
+ 		//caller derives one (best_effort_timestamp / CLI estimation).
+-		if (frame->pts == NVMPI_DEC_NOPTS_US)
++		if (frame->pts == NVMPI_DEC_NOPTS_US
++#if CONFIG_HEVC_PARSER
++		    && !c->get_order
++#endif
++		   )
+ 			frame->pts = AV_NOPTS_VALUE;
+ 		frame->pkt_dts = AV_NOPTS_VALUE;
+ 		if (c->dts_wr != c->dts_rd)
+--- a/libavcodec/nvmpi_hevc_color.h
++++ b/libavcodec/nvmpi_hevc_color.h
+@@ -12,6 +12,7 @@
+ typedef struct NVMPIPendingColor {
+     FFHEVCPictureColor color;
+     unsigned epoch;
++    int64_t pts;
+ } NVMPIPendingColor;
+ 
+ typedef struct NVMPIHEVCColor {
+@@ -83,12 +84,12 @@
+         return 0;
+     if (s->count == NVMPI_HEVC_COLOR_LIMIT)
+         return AVERROR(EIO);
+-    s->pending[s->count++] = (NVMPIPendingColor){ color, s->input_epoch };
++    s->pending[s->count++] = (NVMPIPendingColor){ color, s->input_epoch, packet->pts };
+     return 0;
+ }
+ 
+ static int nvmpi_hevc_color_output(NVMPIHEVCColor *s, AVFrame *frame,
+-                                    int32_t poc, uint32_t flags)
++                                    int32_t poc, uint32_t flags, int64_t *pts)
+ {
+     unsigned i;
+     if (!(flags & NVMPI_HEVC_POC_VALID))
+@@ -120,6 +121,9 @@
+     if (match == s->count)
+         return AVERROR(EIO);
+     const FFHEVCPictureColor *color = &s->pending[match].color;
++    // The driver sorts timestamps, including the sentinels used for
++    // negative seek-preroll PTS. POC identifies the actual source packet.
++    *pts = s->pending[match].pts;
+     frame->color_range = color->range;
+     frame->color_primaries = color->primaries;
+     frame->color_trc = color->trc;
