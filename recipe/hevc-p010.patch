@@ -1,0 +1,88 @@
+--- a/libavcodec/nvmpi_enc.c
++++ b/libavcodec/nvmpi_enc.c
+@@ -30,6 +30,7 @@
+  * version-arithmetic bugs when MAJOR bumps and MINOR resets to 0. */
+ #ifndef FF_PROFILE_UNKNOWN
+ #define FF_PROFILE_H264_INTRA AV_PROFILE_H264_INTRA
++#define FF_PROFILE_HEVC_MAIN_10 AV_PROFILE_HEVC_MAIN_10
+ #define FF_PROFILE_UNKNOWN AV_PROFILE_UNKNOWN
+ #define FF_PROFILE_H264_HIGH AV_PROFILE_H264_HIGH
+ #define FF_PROFILE_H264_BASELINE AV_PROFILE_H264_BASELINE
+@@ -47,12 +48,19 @@
+ /* libavcodec 63 (FFmpeg 9.0+): pix_fmts moved from AVCodec (.p) to FFCodec.
+  * DRM_PRIME enables zero-copy encode from DMA-BUF fd input frames (#62). */
+ #if LIBAVCODEC_VERSION_MAJOR >= 63
+-#define NVMPI_ENC_PIXFMTS \
+-	.pix_fmts = (const enum AVPixelFormat[]){AV_PIX_FMT_YUV420P, AV_PIX_FMT_NV12, AV_PIX_FMT_DRM_PRIME, AV_PIX_FMT_NONE}
++#define NVMPI_ENC_PIXFMTS(field) \
++	.pix_fmts = field
+ #else
+-#define NVMPI_ENC_PIXFMTS \
+-	.p.pix_fmts = (const enum AVPixelFormat[]){AV_PIX_FMT_YUV420P, AV_PIX_FMT_NV12, AV_PIX_FMT_DRM_PRIME, AV_PIX_FMT_NONE}
++#define NVMPI_ENC_PIXFMTS(field) \
++	.p.pix_fmts = field
+ #endif
++
++static const enum AVPixelFormat h264_input_formats[] = {
++	AV_PIX_FMT_YUV420P, AV_PIX_FMT_NV12, AV_PIX_FMT_DRM_PRIME, AV_PIX_FMT_NONE
++};
++static const enum AVPixelFormat hevc_input_formats[] = {
++	AV_PIX_FMT_YUV420P, AV_PIX_FMT_NV12, AV_PIX_FMT_DRM_PRIME, AV_PIX_FMT_P010LE, AV_PIX_FMT_NONE
++};
+ 
+ //valid range / default for the wait_timeout AVOption: how long (ms)
+ //nvmpi_encoder_get_packet() blocks in low-delay mode. Matches decoder.
+@@ -203,6 +211,18 @@
+ 	//correct levels; passing full-range pixels through under a limited-range
+ 	//flag would not (the latent bug in the bradcagle/xsacha forks).
+ 	param.pixFormat = (avctx->pix_fmt == AV_PIX_FMT_NV12) ? NV_PIX_NV12 : NV_PIX_YUV420;
++	if (avctx->pix_fmt == AV_PIX_FMT_P010LE) {
++		if (avctx->codec_id != AV_CODEC_ID_HEVC ||
++		    (nvmpi_context->profile != FF_PROFILE_UNKNOWN && nvmpi_context->profile != FF_PROFILE_HEVC_MAIN_10)) {
++			av_log(avctx, AV_LOG_ERROR, "P010 input requires HEVC Main 10.\n");
++			return AVERROR(EINVAL);
++		}
++		param.pixFormat = NV_PIX_P010;
++	} else if (nvmpi_context->profile == FF_PROFILE_HEVC_MAIN_10) {
++		av_log(avctx, AV_LOG_ERROR, "Main 10 requires HEVC with P010 input.\n");
++		return AVERROR(EINVAL);
++	}
++
+ 
+ 	/* DRM_PRIME input: the DMA-BUF fd arrives via AVDRMFrameDescriptor.
+ 	 * The underlying pixel format is NV12 (Jetson's native hw layout).
+@@ -390,6 +410,7 @@
+ 	/// Profile,
+ 
+ 	{ "profile",  "Set the encoding profile", OFFSET(profile), AV_OPT_TYPE_INT,   { .i64 = FF_PROFILE_UNKNOWN },       FF_PROFILE_UNKNOWN, FF_PROFILE_H264_HIGH, VE, "profile" },
++	{ "main10",   "HEVC with P010 input",     0,               AV_OPT_TYPE_CONST, { .i64 = FF_PROFILE_HEVC_MAIN_10 }, 0, 0, VE, "profile" },
+ 	{ "baseline", "",                         0,               AV_OPT_TYPE_CONST, { .i64 = FF_PROFILE_H264_BASELINE }, 0, 0, VE, "profile" },
+ 	{ "main",     "",                         0,               AV_OPT_TYPE_CONST, { .i64 = FF_PROFILE_H264_MAIN },     0, 0, VE, "profile" },
+ 	{ "high",     "",                         0,               AV_OPT_TYPE_CONST, { .i64 = FF_PROFILE_H264_HIGH },     0, 0, VE, "profile" },
+@@ -470,7 +491,7 @@
+ 		.close          = nvmpi_encode_close, \
+ 		.flush          = nvmpi_flush_encoder, \
+ 		/* libavcodec 63 (FFmpeg 9.0+): pix_fmts moved from AVCodec to FFCodec */ \
+-		NVMPI_ENC_PIXFMTS, \
++		NVMPI_ENC_PIXFMTS(NAME ## _input_formats), \
+ 		.p.capabilities   = AV_CODEC_CAP_HARDWARE | AV_CODEC_CAP_DELAY, \
+ 		.caps_internal  = FF_CODEC_CAP_INIT_CLEANUP, \
+ 		.defaults       = defaults,\
+--- a/libavcodec/nvmpi_enc_runtime.c
++++ b/libavcodec/nvmpi_enc_runtime.c
+@@ -377,6 +377,15 @@
+ 				return AVERROR(EINVAL);
+ 			}
+ 
++			/* This copy path reads two NV12 planes from one object at a common pitch. */
++			if (desc->nb_layers != 1 || desc->layers[0].format != MKTAG('N','V','1','2') ||
++			    desc->layers[0].nb_planes != 2 || desc->layers[0].planes[0].object_index != 0 ||
++			    desc->layers[0].planes[1].object_index != 0 || desc->layers[0].planes[0].offset != 0 ||
++			    desc->layers[0].planes[1].pitch != desc->layers[0].planes[0].pitch) {
++				av_log(avctx, AV_LOG_ERROR, "Unsupported DRM PRIME layout for NV12 input.\n");
++				return AVERROR(EINVAL);
++			}
++
+ 			drm_fd = desc->objects[0].fd;
+ 			pitch  = desc->layers[0].planes[0].pitch;
+ 
